@@ -1,0 +1,120 @@
+"""S3 access for the API: the *library* bucket, what the app serves.
+
+The API signs download URLs, streams, stores avatars and deletes photos there. What cameras upload is not its
+business: see ingest_area.py.
+
+The bucket exists before the app runs (the infrastructure creates it): the API never creates it, it only
+checks that it reaches it and may list its objects (`check`).
+"""
+
+import logging
+import threading
+import time
+
+import boto3
+from botocore.config import Config as BotoConfig
+from botocore.exceptions import BotoCoreError, ClientError
+
+from ..config import Config
+
+log = logging.getLogger("erclair_api")
+
+HEALTH_TTL = 60  # seconds a check is reused: the health endpoint is public and polled, and S3 bills requests
+DENIED_CODES = frozenset({"AccessDenied", "InvalidAccessKeyId", "SignatureDoesNotMatch"})
+
+
+def _state(code: str) -> str:
+    """What an S3 error code says about a bucket."""
+    if code == "NoSuchBucket":
+        return "missing"
+    return "access_denied" if code in DENIED_CODES else "unreachable"
+
+
+class Storage:
+    def __init__(self, cfg: Config):
+        self.cfg = cfg
+        common = {
+            "region_name": cfg.s3_region,
+            "aws_access_key_id": cfg.s3_access_key_id,
+            "aws_secret_access_key": cfg.s3_secret_access_key,
+        }
+        options = BotoConfig(s3={"addressing_style": "path"}, signature_version="s3v4")
+        self.s3 = boto3.client("s3", endpoint_url=cfg.s3_endpoint, config=options, **common)
+        # Separate client so presigned URLs carry a host the browser can reach.
+        self.public = boto3.client("s3", endpoint_url=cfg.s3_public_endpoint, config=options, **common)
+        # Checks give up early: a health probe waits for them.
+        impatient = BotoConfig(connect_timeout=2, read_timeout=2, retries={"total_max_attempts": 1})
+        self.probe = boto3.client(
+            "s3", endpoint_url=cfg.s3_endpoint, config=options.merge(impatient), **common
+        )
+        self._health = ""
+        self._checked_at = 0.0
+        self._health_lock = threading.Lock()
+
+    def health(self) -> str:
+        """`check`, at most once per `HEALTH_TTL`."""
+        with self._health_lock:
+            if not self._health or time.monotonic() - self._checked_at >= HEALTH_TTL:
+                self._health = self.check()
+                self._checked_at = time.monotonic()
+            return self._health
+
+    def check(self) -> str:
+        """Whether the library bucket answers and lets its objects be listed: `ok`, `missing`, `access_denied` or
+        `unreachable`. One request, nothing written."""
+        return self._check_bucket(self.cfg.s3_library_bucket)
+
+    def _check_bucket(self, bucket: str) -> str:
+        try:
+            self.probe.list_objects_v2(Bucket=bucket, MaxKeys=1)
+        except ClientError as e:
+            code = e.response["Error"]["Code"]
+            state = _state(code)
+            log.warning("S3 bucket %s: %s (%s)", bucket, state, code)
+            return state
+        except BotoCoreError as e:
+            log.warning("S3 bucket %s: unreachable (%s)", bucket, type(e).__name__)
+            return "unreachable"
+        return "ok"
+
+    def delete_library(self, user_id: str) -> int:
+        """Delete every photo and derivative a photographer owns (their account is going)."""
+        return self._delete_prefix(self.cfg.s3_library_bucket, f"library/{user_id}/")
+
+    def _delete_prefix(self, bucket: str, prefix: str) -> int:
+        deleted = 0
+        paginator = self.s3.get_paginator("list_objects_v2")
+        for page in paginator.paginate(Bucket=bucket, Prefix=prefix):
+            keys = [{"Key": o["Key"]} for o in page.get("Contents", [])]
+            if keys:
+                self.s3.delete_objects(Bucket=bucket, Delete={"Objects": keys, "Quiet": True})
+                deleted += len(keys)
+        return deleted
+
+    def delete_keys(self, keys: list[str]) -> None:
+        """Delete these library objects (missing ones are fine), 1000 per request (the S3 maximum)."""
+        for i in range(0, len(keys), 1000):
+            objects = [{"Key": k} for k in keys[i : i + 1000]]
+            self.s3.delete_objects(
+                Bucket=self.cfg.s3_library_bucket, Delete={"Objects": objects, "Quiet": True}
+            )
+
+    def put(self, key: str, body: bytes, content_type: str) -> None:
+        self.s3.put_object(Bucket=self.cfg.s3_library_bucket, Key=key, Body=body, ContentType=content_type)
+
+    def open(self, key: str):
+        """The object as (chunk iterator, size, content type), streamed from S3."""
+        obj = self.s3.get_object(Bucket=self.cfg.s3_library_bucket, Key=key)
+        return obj["Body"].iter_chunks(1024 * 1024), obj["ContentLength"], obj["ContentType"]
+
+    def signed_url(self, key: str, filename: str, inline: bool, expires: int = 300) -> str:
+        disposition = "inline" if inline else f'attachment; filename="{filename}"'
+        return self.public.generate_presigned_url(
+            "get_object",
+            Params={
+                "Bucket": self.cfg.s3_library_bucket,
+                "Key": key,
+                "ResponseContentDisposition": disposition,
+            },
+            ExpiresIn=expires,
+        )

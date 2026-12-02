@@ -1,0 +1,101 @@
+/* =====================================================================================
+   Sage: the chrome and a tint, never a content area.
+   The top bar is sage at every width; the content takes sage tints (titles, stat tiles, table
+   heads, filters, route nodes) and leaves the stage to the photos.
+   ===================================================================================== */
+
+/* Sage tints on light surfaces (read through the tokens, so dark surfaces keep their own). */
+.card-head h2, .section-head h2, .flow-head h2, .imp-day-title { color: var(--pill-ink); }
+.stat { background: var(--pill-bg); border-color: transparent; }
+.stat .v { color: var(--pill-ink); }
+.stat .l { color: color-mix(in srgb, var(--pill-ink) 78%, transparent); }
+.ulist-head { background: var(--pill-bg); color: var(--pill-ink); }
+.urow:hover, .imp-head:hover, button.imp-row-in:hover, .feed-imp:hover { background: color-mix(in srgb, var(--pill-bg) 55%, transparent); }
+.seg { background: var(--pill-bg); }
+.seg button { color: var(--pill-ink); }
+.seg button[aria-pressed="true"] { background: var(--brand); color: var(--brand-ink); box-shadow: none; }
+.seg button[aria-pressed="true"] .imp-count { color: inherit; opacity: 0.8; }
+.stop-node { background: var(--pill-bg); color: var(--pill-ink); border-color: transparent; }
+.choice:has(input:checked) { background: color-mix(in srgb, var(--brand) 10%, var(--surface)); }
+.btn-ghost:hover, .btn-quiet:hover { background: var(--pill-bg); }
+.brand-link:hover { background: var(--pill-bg); }
+
+/* The top bar is sage at every width, like the login panel: logo, navigation (desktop) and account.
+   It redefines the colour tokens, so links, avatar and logo follow. Content stays on paper for the photos;
+   the phone's tab bar stays a night-forest pill like the desktop dock. */
+.topbar {
+  /* Neutral whites on sage (no pastel green): crisp text, a 72% white for what is not current. */
+  --ink: #ffffff; --muted: rgb(255 255 255 / 0.72); --bg: var(--p-brand); --bg-soft: rgb(255 255 255 / 0.1); --pill-bg: rgb(255 255 255 / 0.1);
+  --surface: var(--p-brand-deep); --line: transparent;
+  --brand: var(--p-accent); --brand-hover: var(--p-accent-light); --brand-ink: var(--p-ink); --wm-ink: var(--p-accent); --wm-acc: #ffffff;
+  --logo-ring: #ffffff; --logo-dot: var(--p-accent); --logo-bolt: var(--p-brand);
+  background: var(--p-brand); color: var(--ink); backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+.topbar .muted { color: var(--muted); }
+
+/* Page titles take the sage ink. */
+.page-head h1, .page > div:first-child > h1 { color: var(--pill-ink); }
+
+/* The account menu opens from the sage top bar: it is its DOM descendant, so put it back on the page's tokens. */
+.topbar .account-menu {
+  --ink: var(--p-ink); --muted: var(--p-muted); --surface: var(--p-surface); --bg-soft: var(--p-bg-soft); --line: var(--p-line);
+  --pill-bg: var(--p-pill-bg); --bg: var(--p-bg); --brand: var(--p-brand); --brand-hover: var(--p-brand-hover); --brand-ink: #ffffff; --wm-ink: var(--p-ink); --wm-acc: var(--p-wm-acc);
+}
+/* Navigation, quiet on the sage: the track is only a hairline, items a softened white,
+   the current one a faint paper veil (no solid fill), hover a fainter one. */
+.topbar nav { background: transparent; border: 1px solid color-mix(in srgb, var(--p-bg) 12%, transparent); box-shadow: none; }
+.topbar .nav-link { color: color-mix(in srgb, var(--p-bg) 66%, transparent); transition: background 0.15s, color 0.15s; }
+.topbar .nav-link:hover { background: color-mix(in srgb, var(--p-bg) 6%, transparent); color: var(--p-bg); }
+.topbar .nav-link[aria-current="page"], .topbar .nav-link[aria-current="page"]:hover {
+  background: color-mix(in srgb, var(--p-bg) 13%, transparent); color: #ffffff; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--p-bg) 10%, transparent);
+}
+
+/* ---------- Secondary actions behind a "⋯" menu (album page) ---------- */
+.more { position: relative; }
+.more-menu {
+  position: absolute; z-index: 30; top: calc(100% + 8px); right: 0; width: max-content; min-width: 200px;
+  display: flex; flex-direction: column; gap: 2px; padding: 6px;
+  background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 18px;
+  box-shadow: 0 18px 40px -16px color-mix(in srgb, var(--p-ink) 35%, transparent), 0 1px 2px color-mix(in srgb, var(--p-ink) 6%, transparent);
+  visibility: hidden; opacity: 0; transform: translateY(-4px); transition: opacity 0.14s, transform 0.14s, visibility 0s 0.14s;
+}
+.more-menu[data-open] { visibility: visible; opacity: 1; transform: none; transition: opacity 0.14s, transform 0.14s; }
+/* Its confirmation dialogs outlive the closed menu. */
+.more-menu dialog { visibility: visible; }
+.menu-item {
+  display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border: 0; border-radius: 12px;
+  background: none; color: inherit; font-weight: 600; font-size: 14px; text-align: left; cursor: pointer; white-space: nowrap;
+}
+.menu-item svg { width: 18px; height: 18px; color: var(--muted); }
+.menu-item:hover { background: var(--bg-soft); }
+.menu-item.is-danger { color: var(--danger); }
+.menu-item.is-danger svg { color: currentColor; }
+.menu-item.is-danger:hover { background: var(--danger-bg); }
+
+/* Phone: one line, the two event actions side by side at full touch size, the rest behind "⋯". */
+@media (max-width: 719px) {
+  .album-actions { width: 100%; flex-wrap: nowrap; gap: 8px; }
+  /* Sized by content (a long label such as "Arrêter le direct" must not be squeezed by an equal split), then sharing the spare room. */
+  .album-actions > .btn { flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 0 12px; gap: 6px; }
+  .album-actions .more-trigger { width: 44px; min-height: 44px; flex: none; }
+}
+
+/* ---------- Camera tab on a phone: route first, compact credentials, then the guide ---------- */
+@media (max-width: 719px) {
+  .camera-grid .space-main { display: contents; }
+  .camera-grid .space-flow { order: -2; }
+  /* The route as a column, legs drawn vertically between the nodes. */
+  .flow { --leg: 14px; padding: 18px 16px; }
+  .route { flex-direction: column; }
+  .stop + .stop::before {
+    top: calc(-1 * var(--leg)); left: 27px; width: 2px; height: var(--leg);
+    background: repeating-linear-gradient(180deg, var(--line-2) 0 4px, transparent 4px 7px);
+  }
+  .flow.is-live .stop + .stop::before { background: repeating-linear-gradient(180deg, color-mix(in srgb, var(--live) 70%, transparent) 0 4px, transparent 4px 7px); }
+  .stop + .stop::after { display: none; }
+  /* Credentials on one line each (label, value, copy): half the height, all visible at a glance. */
+  .space-drawer { padding: 18px; }
+  .space-drawer .cfield { grid-template-columns: 84px minmax(0, 1fr) auto; padding: 4px 4px 4px 12px; }
+  .space-drawer .cfield .k { grid-column: auto; margin: 0; }
+  .space-drawer .cfield .v.masked { overflow: hidden; text-overflow: clip; }
+}

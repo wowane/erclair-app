@@ -1,0 +1,31 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "files": { "includes": ["src/**/*.ts", "src/**/*.tsx", "*.ts", "*.jsonc"] },
+  "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 120 },
+  "linter": {
+    "rules": {
+      "style": {
+        // `strict` is on in tsconfig; the `!` left are indexes already bounds-checked on the line above.
+        "noNonNullAssertion": "off"
+      },
+      "performance": {
+        // Photos are signed S3 URLs of a fixed size: next/image would add a proxy we deliberately do not have.
+        "noImgElement": "off"
+      },
+      "a11y": {
+        // Sign-in and unlock forms have a single field: focusing it is the expected behaviour.
+        "noAutofocus": "off",
+        // Segmented controls are buttons with `role="radio"` (styled as pills), not <input type="radio">.
+        "useSemanticElements": "off",
+        "useAriaPropsSupportedByRole": "off",
+        // Backdrop click on a <dialog> or a toast pausing on hover: Escape and focus already cover the keyboard.
+        "useKeyWithClickEvents": "off",
+        "noStaticElementInteractions": "off"
+      },
+      "correctness": {
+        // Many effects are triggered by a value they do not read (`index`, `pathname`): the trigger is the point.
+        "useExhaustiveDependencies": "off"
+      }
+    }
+  }
+}

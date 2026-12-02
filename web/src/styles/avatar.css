@@ -1,0 +1,45 @@
+/* ---------- Profile photo ---------- */
+.avatar { overflow: hidden; }
+.avatar img { width: 100%; height: 100%; object-fit: cover; display: block; -webkit-user-drag: none; }
+.avatar-xl { width: 88px; height: 88px; font-size: 30px; }
+.avatar-editor { display: flex; align-items: center; gap: 18px; }
+.avatar-side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.avatar-side h3 { font-size: 15px; }
+/* The avatar is itself a button (the iOS pattern): a 44 px+ target with a camera badge. */
+.avatar-pick {
+  position: relative; flex: none; padding: 0; border: 0; background: none; border-radius: 50%; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.avatar-pick:active .avatar { opacity: 0.85; }
+.avatar-badge {
+  position: absolute; right: -2px; bottom: -2px; width: 30px; height: 30px; border-radius: 50%;
+  display: grid; place-items: center; background: var(--brand); color: var(--brand-ink); box-shadow: 0 0 0 3px var(--surface);
+}
+.avatar-badge svg { width: 16px; height: 16px; }
+@media (max-width: 480px) {
+  .avatar-editor { flex-direction: column; align-items: stretch; text-align: center; }
+  .avatar-pick { align-self: center; }
+  .avatar-side .row { flex-direction: column; align-items: stretch; }
+  .avatar-side .btn { width: 100%; min-height: 48px; }
+}
+
+/* The cropper: a round window over the picture, dragged with one finger, pinched with two. */
+.crop-stage {
+  position: relative; width: min(280px, 100%); aspect-ratio: 1; margin: 6px auto; overflow: hidden; border-radius: 50%;
+  background: var(--bg-soft); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.crop-stage:active { cursor: grabbing; }
+.crop-img { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; pointer-events: none; will-change: transform; }
+.crop-ring { position: absolute; inset: 0; border-radius: 50%; box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.85), inset 0 0 0 3px rgb(0 0 0 / 0.15); pointer-events: none; }
+.crop-zoom { display: block; padding: 4px 6px; }
+.crop-zoom input { width: 100%; min-height: 44px; accent-color: var(--brand); touch-action: pan-y; }
+dialog.avatar-modal { overscroll-behavior: contain; }
+/* iOS zooms into any field under 16 px: keep the picker's text at 16. */
+@media (max-width: 719px) { .avatar-modal .btn { min-height: 48px; font-size: 16px; } }
+
+/* Save to the phone's gallery. */
+.save-error { font-size: 13px; color: var(--danger); flex-basis: 100%; text-align: right; }
+.viewer-btn .save-label { font-size: 13px; font-weight: 600; padding: 0 4px; white-space: nowrap; }
+.viewer-btn:has(.save-label) { width: auto; padding: 0 10px; gap: 6px; }
+.viewer .save-error { color: #ffb4a2; position: absolute; top: 56px; right: 12px; }

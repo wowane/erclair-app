@@ -1,0 +1,100 @@
+/* Semantic design tokens. Colours come from the instance's theme (`--p-*`, set on the page from lib/themes.json); the default one is
+   erclair's visual identity, theme D ("sage & butter, pop type") of the IdentityD design reference. */
+:root {
+  --bg: var(--p-bg);
+  --bg-soft: var(--p-bg-soft);
+  --surface: var(--p-surface);
+  --ink: var(--p-ink);
+  --muted: var(--p-muted);
+  --line: var(--p-line);
+  --line-2: var(--p-line-2);
+  --line-3: var(--p-line-3);
+  --brand: var(--p-brand);
+  --brand-hover: var(--p-brand-hover);
+  --brand-ink: #ffffff;
+  --accent: var(--p-accent);
+  --accent-hover: var(--p-accent-hover);
+  --accent-ink: var(--p-ink);
+  --live: var(--p-live);
+  --pill-bg: var(--p-pill-bg);
+  --pill-ink: var(--p-brand-deep);
+  --dark: var(--p-night);
+  --dark-ink: var(--p-night-ink);
+  --dark-muted: var(--p-night-muted);
+  /* Wordmark: "er" then "clair", always the lighter of the two (white on dark surfaces; tested in Logo.test.ts). */
+  --wm-ink: var(--p-ink);
+  --wm-acc: var(--p-wm-acc);
+  /* Not in the palette: a warm, desaturated red that sits with every theme. */
+  --danger: #a4452f;
+  --danger-bg: #f5e2da;
+  --warn-bg: #f6edcb;
+  --warn-ink: #6b5410;
+
+  --t1: #c7b89a; --t2: #9daf8c; --t3: #d8c7a8; --t4: #8da38f;
+  --t5: #e0d5b5; --t6: #7f9078; --t7: #bfae95; --t8: #a8b79a;
+
+  --r: 12px;
+  --tile-r: 8px; /* photo thumbnails: gallery and shared album, every width */
+  --r-sm: 10px;
+  --r-lg: 18px;
+  --shadow: 0 1px 2px rgb(30 42 32 / 0.04), 0 8px 24px -12px rgb(30 42 32 / 0.18);
+  --font-d: var(--font-outfit), "Outfit", system-ui, sans-serif;
+  --font-b: var(--font-jakarta), "Plus Jakarta Sans", system-ui, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --gutter: 16px;
+  --drawer-w: 360px;
+  --page-max: 1360px;
+  color-scheme: light;
+}
+
+@media (min-width: 720px) {
+  :root { --gutter: 32px; }
+}
+
+/* Large desktop screens (1440p and up): let the app use the width. */
+@media (min-width: 1800px) {
+  :root { --page-max: 1840px; --drawer-w: 400px; }
+}
+@media (min-width: 2400px) {
+  :root { --page-max: 2200px; }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+/* The document paints the page colour itself: iOS Safari shows it under its floating toolbar, around the
+   home indicator and when the page bounces, where a light strip would otherwise appear. */
+html { -webkit-text-size-adjust: 100%; background: var(--bg); }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-b);
+  font-size: 14px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3 {
+  font-family: var(--font-d);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  margin: 0;
+}
+h1 { font-size: clamp(28px, 4.4vw, 40px); font-weight: 800; letter-spacing: -0.03em; }
+h2 { font-size: 20px; }
+h3 { font-size: 16px; letter-spacing: -0.01em; }
+p { margin: 0; }
+a { color: inherit; }
+button, input, select { font: inherit; color: inherit; }
+img { display: block; max-width: 100%; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+
+.muted { color: var(--muted); }
+.small { font-size: 12.5px; }
+.mono { font-family: var(--mono); font-size: 13px; }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}

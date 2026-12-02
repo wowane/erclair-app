@@ -1,0 +1,120 @@
+# Alerts worth waking up for, plus a few worth a ticket. Thresholds are starting points: tune them
+# once you know what a normal wedding looks like. Needs the PrometheusRule CRD.
+# `erclair_photos*`, `erclair_users*`… come from every API replica: aggregate them with max, never sum.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: erclair
+  namespace: erclair
+spec:
+  groups:
+    - name: erclair-pipeline
+      rules:
+        - alert: ErclairNoWorker
+          expr: max(erclair_workers_registered{state="online"}) == 0
+          for: 5m
+          labels: {severity: critical}
+          annotations:
+            summary: No ingest worker is reporting in
+            description: Photos sent over FTP pile up in the ingest area until a worker runs again.
+        - alert: ErclairWorkerStalled
+          expr: time() - max by (instance) (erclair_worker_last_pass_timestamp_seconds) > 300 and max by (instance) (erclair_worker_last_pass_timestamp_seconds) > 0
+          for: 5m
+          labels: {severity: critical}
+          annotations:
+            summary: Worker {{ $labels.instance }} has not completed a pass for 5 minutes
+        - alert: ErclairIngestBacklog
+          expr: max(erclair_worker_ingest_oldest_pending_age_seconds) > 600
+          for: 5m
+          labels: {severity: warning}
+          annotations:
+            summary: A file has been waiting in the FTP ingest area for over 10 minutes
+        - alert: ErclairPhotosStuckProcessing
+          expr: max(erclair_photos_oldest_processing_age_seconds) > 600
+          for: 10m
+          labels: {severity: warning}
+          annotations:
+            summary: A photo has been processing for over 10 minutes
+            description: "Derive keeps failing or the worker is down. Rows left processing are retried on every pass."
+        - alert: ErclairSlowDelivery
+          expr: histogram_quantile(0.95, sum by (le) (rate(erclair_worker_upload_to_ready_seconds_bucket[15m]))) > 120
+          for: 15m
+          labels: {severity: warning}
+          annotations:
+            summary: Photos take over 2 minutes (p95) to reach the gallery after the camera upload
+        - alert: ErclairDeriveFailures
+          expr: sum(rate(erclair_worker_derive_total{result="failed"}[30m])) / sum(rate(erclair_worker_derive_total[30m])) > 0.1
+          for: 30m
+          labels: {severity: warning}
+          annotations:
+            summary: More than 10% of photos end without a preview
+        - alert: ErclairWorkerDatabaseTrouble
+          expr: sum(increase(erclair_worker_db_reconnects_total[15m])) > 3
+          labels: {severity: warning}
+          annotations:
+            summary: The worker lost its database connection several times in 15 minutes
+    - name: erclair-api
+      rules:
+        - alert: ErclairApiDown
+          expr: absent(erclair_build_info{service="api"})
+          for: 5m
+          labels: {severity: critical}
+          annotations:
+            summary: The API is not being scraped
+        - alert: ErclairApiErrors
+          expr: sum(rate(erclair_api_http_requests_total{status=~"5.."}[5m])) / sum(rate(erclair_api_http_requests_total[5m])) > 0.05
+          for: 10m
+          labels: {severity: critical}
+          annotations:
+            summary: More than 5% of API requests fail with a 5xx
+        - alert: ErclairApiSlow
+          expr: histogram_quantile(0.95, sum by (le) (rate(erclair_api_http_request_duration_seconds_bucket[5m]))) > 2
+          for: 15m
+          labels: {severity: warning}
+          annotations:
+            summary: API p95 latency above 2 s
+        - alert: ErclairApiBusinessMetricsBlind
+          expr: min(erclair_business_db_up) == 0
+          for: 5m
+          labels: {severity: warning}
+          annotations:
+            summary: The API cannot read the library counters from Postgres
+        - alert: ErclairLoginGuessing
+          expr: sum(rate(erclair_api_logins_total{result="invalid"}[5m])) + sum(rate(erclair_api_guest_unlocks_total{result="wrong_password"}[5m])) > 0.5
+          for: 10m
+          labels: {severity: warning}
+          annotations:
+            summary: Sustained failed logins or wrong album passwords (more than one every 2 s)
+        - alert: ErclairFtpAdminApiFailing
+          expr: sum(rate(erclair_api_sftpgo_requests_total{status=~"5..|error"}[10m])) > 0
+          for: 10m
+          labels: {severity: warning}
+          annotations:
+            summary: The API cannot manage FTP accounts (SFTPGo unreachable or failing)
+    - name: erclair-ftp
+      rules:
+        - alert: ErclairFtpDown
+          expr: absent(sftpgo_active_connections)
+          for: 5m
+          labels: {severity: critical}
+          annotations:
+            summary: "SFTPGo is not being scraped: cameras cannot upload"
+        - alert: ErclairFtpDataProviderDown
+          expr: min(sftpgo_dataprovider_availability) == 0
+          for: 2m
+          labels: {severity: critical}
+          annotations:
+            summary: "SFTPGo cannot reach its Postgres schema: no camera can log in"
+        - alert: ErclairFtpUploadErrors
+          expr: sum(rate(sftpgo_upload_errors_total[10m])) > 0
+          for: 10m
+          labels: {severity: warning}
+          annotations:
+            summary: FTP uploads are failing (storage trouble, full disk or full quota)
+        - alert: ErclairIngestVolumeFilling
+          expr: min by (namespace) (kubelet_volume_stats_available_bytes{persistentvolumeclaim="sftpgo-data"} / kubelet_volume_stats_capacity_bytes{persistentvolumeclaim="sftpgo-data"}) < 0.15
+          for: 10m
+          labels: {severity: warning}
+          annotations:
+            summary: Less than 15% left on the volume of the ingest area
+            description: "When it is full, cameras cannot upload. Check the worker is running, and clean quarantine/."

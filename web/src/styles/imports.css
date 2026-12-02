@@ -1,0 +1,178 @@
+/* ---------- Footer: the logo, linking to the erclair website, on every page ---------- */
+.site-foot {
+  display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px 10px;
+  padding: 20px var(--gutter) 28px; font-size: 12.5px; color: var(--muted); text-align: center;
+}
+.site-link { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; border-radius: 6px; }
+.site-link:hover .wordmark { text-decoration: underline; text-underline-offset: 3px; }
+.site-foot .wordmark { font-size: 17px; }
+.site-version { font-size: 11px; opacity: 0.7; }
+/* The instance's own text and links take a line of their own above the signature. */
+.site-extra { flex: 1 0 100%; display: flex; flex-direction: column; align-items: center; gap: 4px; overflow-wrap: anywhere; }
+.site-links { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 16px; }
+.site-links a { display: inline-block; padding: 4px 0; text-underline-offset: 3px; }
+.on-brand .site-foot {
+  color: color-mix(in srgb, var(--brand-ink) 70%, transparent);
+  --logo-ring: var(--dark-ink); --logo-dot: var(--accent); --logo-bolt: var(--brand);
+}
+/* In the app it closes the page and keeps clear of the floating bars once scrolled to the end:
+   the phone's tab bar and "+" button, the desktop's live dock on the space. */
+.app-shell { min-height: 100dvh; display: flex; flex-direction: column; }
+.app-body { flex: 1; }
+.app-shell > .site-foot { padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
+.app-shell:has(.tabbar[hidden]):not(:has(.fab)) > .site-foot,
+.app-shell:not(:has(.tabbar)) > .site-foot { padding-bottom: calc(28px + env(safe-area-inset-bottom)); }
+@media (min-width: 720px) { .app-shell > .site-foot, .app-shell:has(.fab) > .site-foot { padding-bottom: 28px; } }
+@media (min-width: 900px) { .app-shell:has(.dock-wrap) > .site-foot { padding-bottom: 108px; } }
+/* On the login page it sits in the bottom-right corner of the form side (of the sheet on phones). */
+.auth-main { position: relative; }
+.auth .site-foot { position: absolute; right: var(--gutter); bottom: calc(18px + env(safe-area-inset-bottom)); padding: 0; }
+@media (min-width: 900px) { .auth .site-foot { right: 32px; bottom: 28px; } }
+/* With text or links of its own it needs room: it follows the form instead of floating in the corner. */
+.auth-main:has(.site-extra) { flex-direction: column; align-items: center; gap: 28px; }
+@media (min-width: 900px) { .auth-main:has(.site-extra) { justify-content: center; } }
+.auth .site-foot:has(.site-extra) { position: static; }
+
+.guest-locked {
+  min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 32px var(--gutter) 0; background: var(--brand); color: var(--brand-ink);
+}
+.guest-lock-card {
+  width: 100%; max-width: 420px; margin-block: auto; display: flex; flex-direction: column; gap: 22px;
+  padding: 28px 24px; border-radius: var(--r-lg); background: var(--surface); color: var(--ink);
+  box-shadow: 0 24px 64px -24px color-mix(in srgb, var(--p-night) 60%, transparent);
+}
+.guest-lock-card h1 { font-size: clamp(26px, 6vw, 32px); overflow-wrap: anywhere; }
+.guest-lock-card .guest-by { color: var(--muted); }
+.guest-lock-badge {
+  width: 52px; height: 52px; border-radius: 16px; display: flex; align-items: center; justify-content: center;
+  background: var(--accent); color: var(--accent-ink);
+}
+.guest-lock-badge svg { width: 26px; height: 26px; }
+
+/* ---------- Import log (/space/imports, "Derniers imports" card) ---------- */
+.imp-day-title { font-family: var(--font-d); font-size: 15px; font-weight: 600; color: var(--muted); letter-spacing: 0; margin: 0 4px 10px; }
+.imp-list {
+  list-style: none; margin: 0; padding: 0; background: var(--surface);
+  border: 1px solid var(--line); border-radius: calc(var(--r) * 1.4); overflow: hidden;
+}
+.imp-list > li + li { border-top: 1px solid var(--line); }
+.imp-list-mini { background: none; border: 0; border-radius: 0; overflow: visible; }
+.imp-list-mini > li + li { border-top: 1px solid var(--line); }
+
+.imp-head {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto 20px; gap: 16px; align-items: center;
+  width: 100%; padding: 16px 18px; border: 0; background: none; color: inherit; font: inherit;
+  text-align: left; text-decoration: none; cursor: pointer;
+}
+.imp-head:hover { background: color-mix(in srgb, var(--bg-soft) 55%, transparent); }
+.imp-head:focus-visible { outline-offset: -3px; }
+.imp-list-mini .imp-head { padding: 14px 4px; border-radius: var(--r-sm); }
+.imp-list-mini .imp-head:hover { background: color-mix(in srgb, var(--bg-soft) 45%, transparent); }
+
+.imp-times { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; }
+.imp-times strong {
+  font-family: var(--font-d); font-size: 13px; font-weight: 600; color: var(--muted); letter-spacing: 0; line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+.imp-times .pill { font-size: 11.5px; padding: 2px 8px; }
+.imp-body { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.imp-place { font-family: var(--font-d); font-size: 18px; letter-spacing: -0.01em; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.imp-meta { color: var(--muted); font-size: 12.5px; }
+.imp-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 3px; }
+.imp-chips .pill { font-size: 12px; padding: 3px 9px; }
+
+.imp-previews { display: flex; align-items: center; padding-left: 10px; }
+.imp-previews .imp-thumb { width: 46px; height: 46px; margin-left: -12px; border-radius: 10px; box-shadow: 0 0 0 2.5px var(--surface); }
+.imp-more { margin-left: 8px; font-size: 12px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.imp-chev { width: 20px; height: 20px; color: var(--muted); transition: transform 0.2s ease; }
+.imp.is-open .imp-chev { transform: rotate(180deg); }
+
+.imp-thumb {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: 32px; height: 32px; border-radius: 7px; overflow: hidden;
+  background: var(--bg-soft) center / cover no-repeat;
+}
+.imp-thumb img { width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.3s ease; }
+.imp-thumb img.loaded { opacity: 1; }
+.imp-thumb.is-empty { font-family: var(--font-d); font-size: 9px; font-weight: 700; color: var(--ink); }
+.imp-thumb.is-empty.jpeg { background: var(--t3); }
+.imp-thumb.is-empty.raw { background: var(--t2); }
+
+.imp-detail {
+  display: flex; flex-direction: column; gap: 14px; padding: 16px 18px 18px;
+  border-top: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 45%, var(--surface));
+}
+.imp-filters { align-self: flex-start; max-width: 100%; overflow-x: auto; }
+.imp-filters button { white-space: nowrap; }
+.imp-count { color: var(--muted); font-weight: 500; margin-left: 2px; font-variant-numeric: tabular-nums; }
+.imp-loading { display: flex; align-items: center; gap: 8px; padding: 10px 2px; }
+
+.imp-files {
+  list-style: none; margin: 0; padding: 0; background: var(--surface);
+  border: 1px solid var(--line); border-radius: var(--r); overflow: hidden;
+}
+.imp-files > li + li { border-top: 1px solid var(--line); }
+/* One file per thin line: name, explanation, time and status side by side (two lines on a phone).
+   `.imp-file` dissolves into the grid so its name and note take their own cells. */
+.imp-row-in {
+  display: grid; align-items: center; gap: 2px 12px; width: 100%; padding: 5px 12px; min-height: 42px;
+  grid-template-columns: 62px 32px auto minmax(0, 1fr) auto; grid-template-areas: "time thumb name note status";
+  border: 0; background: none; color: inherit; font: inherit; font-size: 13px; line-height: 1.3; text-align: left;
+}
+button.imp-row-in { cursor: zoom-in; }
+button.imp-row-in:hover { background: color-mix(in srgb, var(--bg-soft) 55%, transparent); }
+button.imp-row-in:focus-visible { outline-offset: -3px; }
+.imp-time { grid-area: time; font-family: var(--mono); font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.imp-row-in .imp-thumb { grid-area: thumb; }
+.imp-file { display: contents; }
+.imp-name { grid-area: name; font-weight: 600; max-width: 26ch; }
+.imp-note { grid-area: note; font-size: 12px; color: var(--muted); }
+.imp-name, .imp-note { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.imp-row.tone-bad .imp-note { color: var(--danger); }
+.imp-status { grid-area: status; justify-self: end; font-size: 11.5px; padding: 2px 8px; }
+.imp-status .spinner { width: 9px; height: 9px; border-width: 1.5px; }
+
+/* Space feed: the latest files, one per line, under their import. */
+.feed { display: flex; flex-direction: column; gap: 14px; }
+.feed-group { display: flex; flex-direction: column; gap: 4px; }
+.feed-imp {
+  display: flex; align-items: center; gap: 10px; padding: 4px;
+  color: inherit; text-decoration: none; border-radius: var(--r-sm);
+}
+.feed-imp-info {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "when chips" "place place";
+  align-items: center; gap: 3px 10px; flex: 1; min-width: 0;
+}
+.feed-imp-when { grid-area: when; }
+.feed-imp .imp-place { grid-area: place; }
+.feed-imp .imp-chips { grid-area: chips; justify-content: flex-end; }
+.feed-imp:hover { background: color-mix(in srgb, var(--bg-soft) 55%, transparent); }
+.feed-imp-when { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.feed-imp-when > svg { width: 16px; height: 16px; }
+.feed-imp-when .pill { font-size: 11.5px; padding: 2px 8px; }
+.feed-imp .imp-place { font-size: 14.5px; }
+.feed-imp .imp-chips { margin-top: 0; }
+.feed-imp .imp-chips .pill { font-size: 11.5px; padding: 2px 8px; }
+.feed-imp .imp-chev { flex: none; width: 18px; height: 18px; }
+@media (max-width: 559px) {
+  .feed-imp-info { grid-template-columns: minmax(0, 1fr); grid-template-areas: "when" "place" "chips"; }
+  .feed-imp-info .imp-chips { justify-content: flex-start; }
+}
+.imp-row.is-feed .imp-row-in {
+  grid-template-columns: 32px auto minmax(0, 1fr) auto auto; grid-template-areas: "thumb name note time status";
+  padding: 5px 8px;
+}
+
+
+@media (max-width: 640px) {
+  .imp-head { grid-template-columns: minmax(0, 1fr) 18px; gap: 12px; padding: 14px; }
+  .imp-head .imp-previews { display: none; }
+  .imp-detail { padding: 14px 12px 16px; }
+  .imp-row-in, .imp-row.is-feed .imp-row-in {
+    grid-template-columns: 32px auto minmax(0, 1fr) auto;
+    grid-template-areas: "thumb name name status" "thumb time note note";
+    gap: 1px 10px; padding: 6px 10px;
+  }
+  .imp-name { max-width: none; }
+}

@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 420" width="1440" height="420" role="img" aria-labelledby="t d">
+  <title id="t">How erclair works</title>
+  <desc id="d">1. The photographer sets up FTP on their camera once. 2. A phone hotspot or any Wi-Fi with internet connects the camera. 3. Every shot reaches their phone, tablet and computer quickly. 4. An album is shared with a QR code or a private link, and guests see the photos as they are taken.</desc>
+  <defs>
+    <style>
+      text { font-family: Outfit, "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: #1E2A20; }
+      .title { font-size: 25px; font-weight: 800; letter-spacing: -0.02em; text-anchor: middle; }
+      .body { font-size: 16px; fill: #56624F; text-anchor: middle; }
+      .brand .title { fill: #FFFFFF; }
+      .brand .body { fill: #DCE6D4; }
+      .step circle { fill: #E8D58B; }
+      .step text { font-size: 15px; font-weight: 800; text-anchor: middle; dominant-baseline: central; }
+      .ico { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+    </style>
+    <marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0 0L10 5L0 10z" fill="#3E5A44"/>
+    </marker>
+  </defs>
+
+  <rect width="1440" height="420" fill="#F3F0E8"/>
+
+  <!-- 1. Camera -->
+  <rect x="35" y="40" width="290" height="340" rx="28" fill="#FBFAF6" stroke="#DCD7C8" stroke-width="1.5"/>
+  <g class="step"><circle cx="77" cy="82" r="18"/><text x="77" y="82">1</text></g>
+  <circle cx="180" cy="145" r="56" fill="#E3EAD6"/>
+  <g transform="translate(144 109) scale(3)"><path class="ico" stroke="#3E5A44" stroke-width="1.5" d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.7l1.3-2h5l1.3 2h1.7A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5zM12 16a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z"/></g>
+  <text x="180" y="245" class="title">Set up once</text>
+  <text x="180" y="280" class="body">Type the FTP details</text>
+  <text x="180" y="304" class="body">into your camera, once.</text>
+  <text x="180" y="328" class="body">Sony, Canon, Nikon, Fujifilm…</text>
+
+  <!-- 2. Connect -->
+  <rect x="395" y="40" width="290" height="340" rx="28" fill="#FBFAF6" stroke="#DCD7C8" stroke-width="1.5"/>
+  <g class="step"><circle cx="437" cy="82" r="18"/><text x="437" y="82">2</text></g>
+  <circle cx="540" cy="145" r="56" fill="#E3EAD6"/>
+  <g transform="translate(504 109) scale(3)"><path class="ico" stroke="#3E5A44" stroke-width="1.5" d="M8 3h8a1.5 1.5 0 0 1 1.5 1.5v15A1.5 1.5 0 0 1 16 21H8a1.5 1.5 0 0 1-1.5-1.5v-15A1.5 1.5 0 0 1 8 3zM11 18h2M9.2 11.2a4 4 0 0 1 5.6 0M10.6 12.8a2 2 0 0 1 2.8 0M12 14.6v.01M7.8 9.6a6 6 0 0 1 8.4 0"/></g>
+  <text x="540" y="245" class="title">Get online</text>
+  <text x="540" y="280" class="body">Your phone's hotspot,</text>
+  <text x="540" y="304" class="body">or any Wi-Fi with internet,</text>
+  <text x="540" y="328" class="body">connects the camera.</text>
+
+  <!-- 3. erclair -->
+  <g class="brand">
+    <rect x="755" y="40" width="290" height="340" rx="28" fill="#3E5A44"/>
+    <g class="step"><circle cx="797" cy="82" r="18"/><text x="797" y="82">3</text></g>
+    <rect x="844" y="89" width="112" height="112" rx="30" fill="#FBFAF6"/>
+    <g transform="translate(866 111) scale(1.7)">
+      <circle cx="20" cy="20" r="18.6" fill="none" stroke-width="1" stroke="#7A9A6C" opacity=".5"/>
+      <circle cx="20" cy="20" r="14.5" fill="none" stroke-width="4" stroke="#3E5A44"/>
+      <circle cx="20" cy="20" r="7.2" fill="#7A9A6C"/>
+      <path d="M21.35 14.55 16.95 20.85h2.8l-1.1 4.6 4.4-6.3h-2.8z" fill="#FBFAF6" opacity=".85"/>
+    </g>
+    <text x="900" y="245" class="title">On every screen</text>
+    <text x="900" y="280" class="body">Every shot reaches</text>
+    <text x="900" y="304" class="body">your phone, tablet and</text>
+    <text x="900" y="328" class="body">computer, quickly.</text>
+  </g>
+
+  <!-- 4. Guests -->
+  <rect x="1115" y="40" width="290" height="340" rx="28" fill="#FBFAF6" stroke="#DCD7C8" stroke-width="1.5"/>
+  <g class="step"><circle cx="1157" cy="82" r="18"/><text x="1157" y="82">4</text></g>
+  <circle cx="1260" cy="145" r="56" fill="#E3EAD6"/>
+  <g transform="translate(1224 109) scale(3)"><path class="ico" stroke="#3E5A44" stroke-width="1.5" d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM14 18v2M18 14h2M6.5 6.5h1v1h-1zM16.5 6.5h1v1h-1zM6.5 16.5h1v1h-1z"/></g>
+  <text x="1260" y="245" class="title">Share it live</text>
+  <text x="1260" y="280" class="body">Share the album with</text>
+  <text x="1260" y="304" class="body">a QR code or a private link.</text>
+  <text x="1260" y="328" class="body">The people around you see</text>
+  <text x="1260" y="352" class="body">the photos as they're taken.</text>
+
+  <!-- Arrows -->
+  <path d="M333 210H387" stroke="#3E5A44" stroke-width="2.5" fill="none" marker-end="url(#a)"/>
+  <path d="M693 210H747" stroke="#3E5A44" stroke-width="2.5" fill="none" marker-end="url(#a)"/>
+  <path d="M1053 210H1107" stroke="#3E5A44" stroke-width="2.5" fill="none" marker-end="url(#a)"/>
+</svg>

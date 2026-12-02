@@ -1,0 +1,5 @@
+# Dockerfile lint rules (CI: job hadolint).
+failure-threshold: warning
+ignored:
+  # Pinning apt package versions breaks builds on slim images once Debian drops the old version.
+  - DL3008

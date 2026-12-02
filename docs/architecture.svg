@@ -1,0 +1,182 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 920" width="1440" height="920" role="img" aria-labelledby="t d">
+  <title id="t">erclair architecture</title>
+  <desc id="d">A camera uploads over FTP into an isolated space on the FTP server; a worker fetches it over HTTP, validates and stores each photo in managed S3 and indexes it in managed Postgres; the web app shows it in the photographer's private gallery.</desc>
+  <defs>
+    <style>
+      text { font-family: Outfit, "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: #1E2A20; }
+      .h1 { font-size: 30px; font-weight: 800; letter-spacing: -0.03em; }
+      .sub { font-size: 15px; fill: #56624F; }
+      .band { font-size: 12px; font-weight: 700; letter-spacing: 0.12em; fill: #56624F; }
+      .ct { font-size: 17px; font-weight: 700; letter-spacing: -0.01em; }
+      .cs { font-size: 13px; fill: #56624F; }
+      .dark .ct { fill: #F2EFE5; }
+      .dark .cs { fill: #B3BEA9; }
+      .mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 14px; font-weight: 600; }
+      .tiny { font-size: 11.5px; fill: #56624F; }
+      .lbl { font-size: 12.5px; fill: #56624F; font-weight: 600; }
+      .badge circle { fill: #E8D58B; stroke: #F3F0E8; stroke-width: 3; }
+      .badge text { font-size: 13px; font-weight: 800; text-anchor: middle; dominant-baseline: central; }
+      .flow { fill: none; stroke: #3E5A44; stroke-width: 2.2; stroke-linejoin: round; }
+      .mgmt { fill: none; stroke: #8C8A74; stroke-width: 1.8; stroke-dasharray: 6 5; stroke-linejoin: round; }
+      .ico { fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    </style>
+    <marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#3E5A44"/>
+    </marker>
+    <marker id="am" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#8C8A74"/>
+    </marker>
+  </defs>
+
+  <rect width="1440" height="920" fill="#F3F0E8"/>
+
+  <!-- Title -->
+  <g transform="translate(60 40)">
+    <circle cx="16" cy="16" r="15" fill="none" stroke="#7A9A6C" stroke-width="1" opacity=".5"/>
+    <circle cx="16" cy="16" r="11.6" fill="none" stroke="#3E5A44" stroke-width="3.2"/>
+    <circle cx="16" cy="16" r="5.8" fill="#7A9A6C"/>
+    <path transform="scale(.8)" d="M21.35 14.55 16.95 20.85h2.8l-1.1 4.6 4.4-6.3h-2.8z" fill="#F3F0E8" opacity=".85"/>
+  </g>
+  <text x="104" y="67" class="h1">er<tspan fill="#7A9A6C">clair</tspan><tspan fill="#56624F" font-weight="600" font-size="24" dx="10">architecture</tspan></text>
+  <text x="1380" y="66" class="sub" text-anchor="end">From the shutter to the gallery, quickly.</text>
+
+  <!-- Bands -->
+  <rect x="30" y="112" width="1380" height="222" rx="22" fill="#ECE8DD"/>
+  <rect x="30" y="352" width="1380" height="210" rx="22" fill="#F5EDCF"/>
+  <rect x="30" y="580" width="1380" height="220" rx="22" fill="#ECE8DD"/>
+  <text x="56" y="142" class="band">CAPTURE &amp; INGEST</text>
+  <text x="56" y="382" class="band">BACKEND SERVICES · OFF THE SHELF, NOT REINVENTED</text>
+  <text x="56" y="610" class="band">WEB APP</text>
+
+  <!-- ===== Band 1 ===== -->
+  <!-- Camera -->
+  <g class="dark">
+    <rect x="60" y="165" width="220" height="130" rx="18" fill="#18241A"/>
+    <rect x="80" y="183" width="36" height="36" rx="10" fill="#2A3C2C"/>
+    <g transform="translate(86 189)"><path class="ico" stroke="#E8D58B" d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.7l1.3-2h5l1.3 2h1.7A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5zM12 16a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z"/></g>
+    <text x="80" y="246" class="ct">Camera</text>
+    <text x="80" y="267" class="cs">any brand, auto FTP transfer</text>
+    <text x="80" y="285" class="cs">set up once, then forget</text>
+  </g>
+
+  <!-- FTP server -->
+  <rect x="380" y="165" width="240" height="130" rx="18" fill="#FBFAF6" stroke="#3E5A44" stroke-width="1.6"/>
+  <rect x="400" y="183" width="36" height="36" rx="10" fill="#E3EAD6"/>
+  <g transform="translate(406 189)"><path class="ico" stroke="#3E5A44" d="M4 5h16v6H4zM4 13h16v6H4zM7.5 8h.01M7.5 16h.01"/></g>
+  <text x="400" y="246" class="ct">FTP server</text>
+  <text x="400" y="267" class="cs">SFTPGo · FTP(S)</text>
+  <text x="400" y="285" class="cs">1 account, 1 folder on its disk</text>
+
+  <!-- Worker -->
+  <rect x="835" y="165" width="240" height="130" rx="18" fill="#FBFAF6" stroke="#3E5A44" stroke-width="1.6"/>
+  <rect x="855" y="183" width="36" height="36" rx="10" fill="#E3EAD6"/>
+  <g transform="translate(861 189)"><path class="ico" stroke="#3E5A44" d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 13.5l1.6 1.2-2 3.4-1.9-.7a7 7 0 0 1-1.6.9l-.3 2h-4l-.3-2a7 7 0 0 1-1.6-.9l-1.9.7-2-3.4 1.6-1.2a7 7 0 0 1 0-3L3 9.3l2-3.4 1.9.7a7 7 0 0 1 1.6-.9l.3-2h4l.3 2a7 7 0 0 1 1.6.9l1.9-.7 2 3.4-1.6 1.2a7 7 0 0 1 0 3z"/></g>
+  <text x="855" y="246" class="ct">Ingest worker</text>
+  <text x="855" y="267" class="cs">Python · checks, dedupes</text>
+  <text x="855" y="285" class="cs">JPEG · RAW</text>
+
+  <!-- ===== Band 2 ===== -->
+  <!-- S3 -->
+  <rect x="700" y="385" width="490" height="160" rx="18" fill="#FBF5DE" stroke="#D9C474" stroke-width="1.6"/>
+  <rect x="880" y="405" width="150" height="52" rx="10" fill="#FBFAF6" stroke="#3E5A44" stroke-width="1.4"/>
+  <text x="955" y="428" class="mono" text-anchor="middle">library bucket</text>
+  <text x="955" y="446" class="tiny" text-anchor="middle">sorted originals</text>
+  <text x="720" y="502" class="ct">S3 storage</text>
+  <text x="720" y="524" class="cs">Scaleway · OVH · R2 · AWS…</text>
+
+  <!-- Postgres -->
+  <rect x="1220" y="385" width="170" height="160" rx="18" fill="#FBF5DE" stroke="#D9C474" stroke-width="1.6"/>
+  <rect x="1240" y="403" width="36" height="36" rx="10" fill="#F2E3A6"/>
+  <g transform="translate(1246 409)"><path class="ico" stroke="#6B5410" d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></g>
+  <text x="1240" y="472" class="ct">Postgres</text>
+  <text x="1240" y="494" class="cs">users, photos</text>
+  <text x="1240" y="513" class="cs">+ FTP accounts</text>
+
+  <!-- ===== Band 3 ===== -->
+  <!-- People -->
+  <g class="dark">
+    <rect x="60" y="630" width="220" height="130" rx="18" fill="#18241A"/>
+    <rect x="80" y="648" width="36" height="36" rx="10" fill="#2A3C2C"/>
+    <g transform="translate(86 654)"><path class="ico" stroke="#E8D58B" d="M16 19v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 17.5V19M10 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM20 19v-1.5a3.5 3.5 0 0 0-2.5-3.35M15.5 4.15a3.5 3.5 0 0 1 0 6.7"/></g>
+    <text x="80" y="711" class="ct">Photographers</text>
+    <text x="80" y="732" class="cs">and admins</text>
+    <text x="80" y="750" class="cs">desktop or mobile</text>
+  </g>
+
+  <!-- Web -->
+  <rect x="380" y="630" width="240" height="130" rx="18" fill="#FBFAF6" stroke="#3E5A44" stroke-width="1.6"/>
+  <rect x="400" y="648" width="36" height="36" rx="10" fill="#E3EAD6"/>
+  <g transform="translate(406 654)"><path class="ico" stroke="#3E5A44" d="M3 5h18v14H3zM3 9h18M6 7h.01M8.5 7h.01"/></g>
+  <text x="400" y="711" class="ct">Web app</text>
+  <text x="400" y="732" class="cs">Next.js · UI only</text>
+  <text x="400" y="750" class="cs">gallery, FTP setup, admin</text>
+
+  <!-- API -->
+  <rect x="835" y="630" width="240" height="130" rx="18" fill="#FBFAF6" stroke="#3E5A44" stroke-width="1.6"/>
+  <rect x="855" y="648" width="36" height="36" rx="10" fill="#E3EAD6"/>
+  <g transform="translate(861 654)"><path class="ico" stroke="#3E5A44" d="M8 4c-2 0-2 2-2 4s-1 4-3 4c2 0 3 2 3 4s0 4 2 4M16 4c2 0 2 2 2 4s1 4 3 4c-2 0-3 2-3 4s0 4-2 4"/></g>
+  <text x="855" y="711" class="ct">REST API</text>
+  <text x="855" y="732" class="cs">Flask · auth, roles</text>
+  <text x="855" y="750" class="cs">accounts, photos</text>
+
+  <!-- ===== Flows ===== -->
+  <!-- 1 camera -> ftp -->
+  <path class="flow" d="M280 230H374" marker-end="url(#a)"/>
+  <!-- 2, 3 worker fetches from ftp -->
+  <path class="flow" d="M620 230H829" marker-end="url(#a)"/>
+  <text x="727" y="218" class="lbl" text-anchor="middle">fetches · HTTP</text>
+  <!-- 4 worker -> library -->
+  <path class="flow" d="M955 295V399" marker-end="url(#a)"/>
+  <!-- worker -> postgres -->
+  <path class="flow" d="M1075 230H1305V379" marker-end="url(#a)"/>
+  <text x="1190" y="220" class="lbl" text-anchor="middle">indexes metadata</text>
+  <!-- people -> web -> api -->
+  <path class="flow" d="M280 695H374" marker-end="url(#a)"/>
+  <path class="flow" d="M620 695H829" marker-end="url(#a)"/>
+  <text x="725" y="684" class="lbl" text-anchor="middle">REST · /api</text>
+  <!-- 5 api -> library (signed URLs) -->
+  <path class="flow" d="M955 630V463" marker-end="url(#a)"/>
+  <text x="970" y="612" class="lbl">signed URLs</text>
+  <!-- api -> postgres -->
+  <path class="flow" d="M1075 695H1305V551" marker-end="url(#a)"/>
+  <text x="1190" y="684" class="lbl" text-anchor="middle">reads / writes</text>
+  <!-- management: api -> ftp accounts -->
+  <path class="mgmt" d="M870 630V575H560V301" marker-end="url(#am)"/>
+  <text x="545" y="444" class="lbl" text-anchor="end">creates, suspends,</text>
+  <text x="545" y="462" class="lbl" text-anchor="end">rotates FTP accounts</text>
+
+  <!-- Step badges -->
+  <g class="badge"><circle cx="328" cy="230" r="14"/><text x="328" y="230">1</text></g>
+  <g class="badge"><circle cx="500" cy="165" r="14"/><text x="500" y="165">2</text></g>
+  <g class="badge"><circle cx="835" cy="195" r="14"/><text x="835" y="195">3</text></g>
+  <g class="badge"><circle cx="955" cy="352" r="14"/><text x="955" y="352">4</text></g>
+  <g class="badge"><circle cx="955" cy="571" r="14"/><text x="955" y="571">5</text></g>
+
+  <!-- Steps legend -->
+  <g transform="translate(60 842)">
+    <g class="badge"><circle cx="12" cy="0" r="12"/><text x="12" y="0">1</text></g>
+    <text x="32" y="5" class="cs">Camera uploads over FTP(S)</text>
+    <g class="badge"><circle cx="282" cy="0" r="12"/><text x="282" y="0">2</text></g>
+    <text x="302" y="5" class="cs">Lands in an isolated space</text>
+    <g class="badge"><circle cx="552" cy="0" r="12"/><text x="552" y="0">3</text></g>
+    <text x="572" y="5" class="cs">Worker checks type, dedupes</text>
+    <g class="badge"><circle cx="822" cy="0" r="12"/><text x="822" y="0">4</text></g>
+    <text x="842" y="5" class="cs">Original stored, indexed</text>
+    <g class="badge"><circle cx="1092" cy="0" r="12"/><text x="1092" y="0">5</text></g>
+    <text x="1112" y="5" class="cs">Visible in the private gallery</text>
+  </g>
+
+  <!-- Key -->
+  <g transform="translate(60 884)">
+    <rect x="0" y="-11" width="22" height="16" rx="5" fill="#18241A"/>
+    <text x="30" y="2" class="tiny">Outside world</text>
+    <rect x="150" y="-11" width="22" height="16" rx="5" fill="#FBFAF6" stroke="#3E5A44" stroke-width="1.4"/>
+    <text x="180" y="2" class="tiny">erclair components</text>
+    <rect x="390" y="-11" width="22" height="16" rx="5" fill="#FBF5DE" stroke="#D9C474" stroke-width="1.4"/>
+    <text x="420" y="2" class="tiny">Backend services (managed or self-hosted)</text>
+    <path class="flow" d="M690 -3H730" marker-end="url(#a)"/>
+    <text x="740" y="2" class="tiny">Photo flow</text>
+    <path class="mgmt" d="M840 -3H880" marker-end="url(#am)"/>
+    <text x="890" y="2" class="tiny">Account management</text>
+  </g>
+</svg>

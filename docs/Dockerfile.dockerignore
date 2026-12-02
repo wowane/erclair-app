@@ -1,0 +1,6 @@
+# Context of docs/Dockerfile (the repository root): only what MkDocs reads.
+*
+!mkdocs.yml
+!docs
+docs/Dockerfile*
+**/.DS_Store

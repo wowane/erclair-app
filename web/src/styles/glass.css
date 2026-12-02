@@ -1,0 +1,206 @@
+/* =====================================================================================
+   Liquid glass: the material of the floating layer.
+   What floats above the photos is glass: the top bar, the dock, the tab bar, the "+", menus,
+   dialogs and drawers, the viewer's controls and the chips laid on pictures. Content (cards, lists,
+   the settings drawer) stays solid: glass over flat paper shows nothing and costs legibility.
+   Like a real pane, the body stays clear and the light lives on the edges: a translucent fill over a
+   blurred, saturated backdrop, a rim that catches the light at two opposite corners (bright top-left,
+   softer bottom-right, nearly gone along the sides) and a faint glow inside the edge, where a thick
+   lens gathers light. No gradient falls across the surface.
+   The rim is a gradient border (fill on the padding box, rim on the border box); small chips get it as
+   two offset inset shadows instead, so their size does not change.
+   Surfaces that hold other glass (top bar, menus, dock, tab bar, "+") paint it on a ::before: an element
+   with a backdrop-filter is a backdrop root, so its own glass children would have nothing to refract.
+   ===================================================================================== */
+:root {
+  --glass-blur: blur(16px) saturate(1.4);
+  --glass-blur-dark: blur(18px) saturate(1.3) brightness(0.8);
+  --glass-blur-bar: blur(16px) saturate(1.4) brightness(0.9);
+  --glass-paper: color-mix(in srgb, var(--p-surface) 72%, transparent);
+  --glass-paper-strong: color-mix(in srgb, var(--p-surface) 88%, transparent);
+  /* The top bar: deeper than --brand so that, over the paper page, it lands on the sage of the identity. */
+  --glass-bar: color-mix(in srgb, var(--p-bar) 88%, transparent);
+  --glass-sage: color-mix(in srgb, var(--p-brand-deep) 90%, transparent);
+  --glass-sage-hover: color-mix(in srgb, color-mix(in srgb, var(--p-brand-deep) 80%, #000) 92%, transparent);
+  --glass-night: color-mix(in srgb, var(--p-night) 84%, transparent);
+  --glass-night-strong: color-mix(in srgb, var(--p-night) 88%, transparent);
+  --glass-butter: color-mix(in srgb, var(--p-accent) 92%, transparent);
+  --glass-veil: color-mix(in srgb, var(--p-bg) 10%, transparent);
+  /* Rims: light caught at the top-left and bottom-right corners of the pane. */
+  --glass-edge: linear-gradient(135deg, rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.1) 22%, rgb(255 255 255 / 0.03) 50%, rgb(255 255 255 / 0.08) 78%, rgb(255 255 255 / 0.28));
+  --glass-edge-dark: linear-gradient(135deg, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0.04) 22%, rgb(255 255 255 / 0.01) 50%, rgb(255 255 255 / 0.03) 78%, rgb(255 255 255 / 0.09));
+  --glass-edge-tint: linear-gradient(135deg, rgb(255 255 255 / 0.32), rgb(255 255 255 / 0.06) 25%, rgb(255 255 255 / 0.02) 50%, rgb(255 255 255 / 0.05) 75%, rgb(255 255 255 / 0.16));
+  /* Inside the edge: a soft glow, no direction. */
+  --glass-depth: inset 0 0 10px rgb(255 255 255 / 0.1);
+  --glass-depth-dark: inset 0 0 12px rgb(255 255 255 / 0.03);
+  --glass-depth-tint: inset 0 0 8px rgb(255 255 255 / 0.06);
+  /* The same rim for small chips, as two offset insets. */
+  --glass-chip-rim: inset 1px 1px 0 rgb(255 255 255 / 0.3), inset -1px -1px 0 rgb(255 255 255 / 0.1);
+  /* Glass casts a wide, soft shadow, never a dark halo. */
+  --glass-lift: 0 0 0 0.5px color-mix(in srgb, var(--p-ink) 8%, transparent), 0 2px 6px color-mix(in srgb, var(--p-night) 6%, transparent), 0 16px 40px -14px color-mix(in srgb, var(--p-night) 30%, transparent);
+  --glass-lift-dark: 0 2px 6px rgb(0 0 0 / 0.1), 0 18px 44px -16px rgb(0 0 0 / 0.42);
+  --glass-wash: color-mix(in srgb, var(--p-brand) 10%, transparent);
+  --glass-hairline: color-mix(in srgb, var(--p-ink) 10%, transparent);
+  /* A press that gives and springs back, like a drop of liquid. */
+  --spring: cubic-bezier(0.32, 1.4, 0.5, 1);
+}
+/* No backdrop-filter, or the viewer asked for less transparency or more contrast: the same surfaces, solid. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root {
+    --glass-paper: var(--p-surface); --glass-paper-strong: var(--p-surface); --glass-bar: var(--p-brand); --glass-sage: var(--p-brand); --glass-sage-hover: var(--p-brand-hover);
+    --glass-night: var(--p-night); --glass-night-strong: var(--p-night); --glass-butter: var(--p-accent);
+  }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :root {
+    --glass-blur: none; --glass-blur-dark: none; --glass-blur-bar: none;
+    --glass-paper: var(--p-surface); --glass-paper-strong: var(--p-surface); --glass-bar: var(--p-brand); --glass-sage: var(--p-brand); --glass-sage-hover: var(--p-brand-hover);
+    --glass-night: var(--p-night); --glass-night-strong: var(--p-night); --glass-butter: var(--p-accent);
+  }
+}
+
+/* The hosts: their glass sits on a ::before behind their content. */
+.topbar, .topbar nav, .account-menu, .more-menu, .dock, .savebar, .tabbar, .fab { isolation: isolate; }
+.topbar nav, .dock { position: relative; }
+.topbar::before, .topbar nav::before, .account-menu::before, .more-menu::before, .dock::before, .savebar::before, .tabbar::before, .fab::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+  border: 1px solid transparent;
+}
+.topbar::before, .account-menu::before, .more-menu::before, .fab::before {
+  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+}
+
+/* Top bar: sage glass the photos scroll under. It spans the screen, so its only edge is a faint lower line. */
+.topbar { background: transparent; }
+.topbar::before {
+  border: 0; background: var(--glass-bar);
+  -webkit-backdrop-filter: var(--glass-blur-bar); backdrop-filter: var(--glass-blur-bar);
+  box-shadow: inset 0 -1px 0 rgb(255 255 255 / 0.08), 0 10px 30px -22px color-mix(in srgb, var(--p-night) 60%, transparent);
+}
+/* The navigation track: a pane cut in the bar (no second blur), the current page under a lens. */
+.topbar nav { border-color: transparent; }
+.topbar nav::before { background: linear-gradient(rgb(255 255 255 / 0.03)) padding-box, var(--glass-edge-dark) border-box; }
+.topbar .nav-link { position: relative; z-index: 1; }
+
+/* The lens: placed and slid by AppShell (--lens-x, --lens-w); until then the link's own style shows. */
+.lens {
+  position: absolute; z-index: 0; top: 4px; bottom: 4px; left: 0; width: var(--lens-w, 0);
+  transform: translateX(var(--lens-x, 0)); border-radius: 999px; pointer-events: none; opacity: 0;
+  border: 1px solid transparent;
+}
+[data-lens] > .lens { opacity: 1; }
+[data-lens-motion] > .lens { transition: transform 0.55s var(--spring), width 0.55s var(--spring), opacity 0.2s; }
+.topbar .lens {
+  background: linear-gradient(var(--glass-veil)) padding-box, var(--glass-edge-tint) border-box;
+  box-shadow: var(--glass-depth-tint), 0 4px 12px -6px rgb(0 0 0 / 0.35);
+}
+.topbar nav[data-lens] .nav-link[aria-current="page"] { background: transparent; box-shadow: none; }
+
+/* Menus: frosted paper. Their items take a sage wash rather than an opaque fill. */
+.account-menu, .more-menu { background: transparent; border-color: transparent; box-shadow: var(--glass-lift); }
+.account-menu::before, .more-menu::before {
+  background: linear-gradient(var(--glass-paper-strong)) padding-box, var(--glass-edge) border-box;
+  box-shadow: var(--glass-depth);
+}
+.account-menu-head { border-bottom-color: var(--glass-hairline); }
+.account-menu-item:hover, .account-menu-item[aria-current="page"], .menu-item:hover { background: var(--glass-wash); }
+.account-menu-item.is-out:hover, .menu-item.is-danger:hover { background: color-mix(in srgb, var(--danger) 12%, transparent); }
+
+/* Desktop dock and phone tab bar: night-forest glass, lighter secondary text so it holds over any photo. */
+.dock, .savebar, .tabbar { --dark-muted: var(--p-night-muted-2); background: transparent; box-shadow: var(--glass-lift-dark); }
+.dock::before, .savebar::before, .tabbar::before {
+  background: linear-gradient(var(--glass-night)) padding-box, var(--glass-edge-dark) border-box;
+  box-shadow: var(--glass-depth-dark);
+  -webkit-backdrop-filter: var(--glass-blur-dark); backdrop-filter: var(--glass-blur-dark);
+}
+.dock-sep { background: rgb(255 255 255 / 0.14); }
+.dock .btn-accent, .savebar .btn-accent { box-shadow: var(--glass-chip-rim); }
+/* The tab bar's lens is butter, the current tab's colour; the label follows it. */
+.tabbar a { position: relative; z-index: 1; transition: color 0.2s, scale 0.35s var(--spring); }
+.tabbar a:active { scale: 0.94; }
+.tabbar .lens {
+  top: 6px; bottom: 6px;
+  background: linear-gradient(var(--glass-butter)) padding-box, var(--glass-edge-tint) border-box;
+  box-shadow: var(--glass-depth-tint), 0 6px 16px -8px rgb(0 0 0 / 0.45);
+}
+.tabbar[data-lens] a[aria-current="page"] { background: transparent; }
+
+/* The "+": a drop of sage glass. */
+.fab, .fab:hover { background: transparent; color: var(--brand-ink); }
+.fab { box-shadow: 0 12px 28px -12px color-mix(in srgb, var(--p-night) 50%, transparent); transition: scale 0.35s var(--spring); }
+.fab::before { background: linear-gradient(var(--glass-sage)) padding-box, var(--glass-edge-tint) border-box; box-shadow: var(--glass-depth-tint); }
+.fab:hover::before { background: linear-gradient(var(--glass-sage-hover)) padding-box, var(--glass-edge-tint) border-box; }
+.fab:active { transform: none; scale: 0.93; }
+
+/* Dialogs: frosted paper on a light veil, so the page still shows through the glass. */
+dialog.modal {
+  border: 1px solid transparent;
+  background: linear-gradient(var(--glass-paper-strong)) padding-box, var(--glass-edge) border-box;
+  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-depth), 0 24px 64px -20px color-mix(in srgb, var(--p-night) 40%, transparent);
+}
+dialog.modal::backdrop { background: color-mix(in srgb, var(--p-night) 32%, transparent); backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); }
+@media (max-width: 719px) { dialog.modal { border-bottom: 0; } dialog.modal::before { background: color-mix(in srgb, var(--p-ink) 20%, transparent); } }
+/* Sharing on wide screens: night-forest glass sliding over the page. */
+@media (min-width: 900px) {
+  dialog.share-modal {
+    border-width: 0 0 0 1px;
+    background: linear-gradient(var(--glass-night-strong)) padding-box, var(--glass-edge-dark) border-box;
+    -webkit-backdrop-filter: var(--glass-blur-dark); backdrop-filter: var(--glass-blur-dark);
+    box-shadow: var(--glass-depth-dark), -24px 0 60px -28px rgb(0 0 0 / 0.5);
+  }
+  dialog.share-modal .input { background: color-mix(in srgb, var(--p-night-ink) 7%, transparent); }
+}
+
+/* Viewer: round glass controls, the shot details a pane of night glass over the photo. */
+.viewer-btn { transition: background-color 0.15s, box-shadow 0.15s, scale 0.35s var(--spring); }
+.viewer-btn[aria-pressed="true"] { background: color-mix(in srgb, var(--p-night-ink) 10%, transparent); box-shadow: inset 1px 1px 0 rgb(255 255 255 / 0.18), inset -1px -1px 0 rgb(255 255 255 / 0.07); }
+@media (hover: hover) { .viewer-btn:hover { background: color-mix(in srgb, var(--p-night-ink) 10%, transparent); box-shadow: inset 1px 1px 0 rgb(255 255 255 / 0.18), inset -1px -1px 0 rgb(255 255 255 / 0.07); } }
+.viewer-btn:active { scale: 0.9; }
+.viewer-nav {
+  border: 1px solid transparent;
+  background: linear-gradient(var(--glass-night)) padding-box, var(--glass-edge-dark) border-box;
+  -webkit-backdrop-filter: var(--glass-blur-dark); backdrop-filter: var(--glass-blur-dark);
+  box-shadow: var(--glass-depth-dark), var(--glass-lift-dark); transition: scale 0.35s var(--spring);
+}
+.viewer-nav:hover { background: linear-gradient(var(--glass-night-strong)) padding-box, var(--glass-edge-dark) border-box; }
+.viewer-nav:active { scale: 0.92; }
+.viewer-zoom {
+  border: 1px solid transparent;
+  background: linear-gradient(var(--glass-night)) padding-box, var(--glass-edge-dark) border-box;
+  -webkit-backdrop-filter: var(--glass-blur-dark); backdrop-filter: var(--glass-blur-dark);
+  box-shadow: var(--glass-depth-dark), var(--glass-lift-dark); color: var(--dark-ink);
+}
+.viewer-info {
+  border: 1px solid transparent; border-bottom: 0;
+  background: linear-gradient(var(--glass-night-strong)) padding-box, var(--glass-edge-dark) border-box;
+  -webkit-backdrop-filter: var(--glass-blur-dark); backdrop-filter: var(--glass-blur-dark);
+  box-shadow: var(--glass-depth-dark), 0 -12px 40px rgb(0 0 0 / 0.3);
+}
+@media (min-width: 1100px) { .viewer-info { border-bottom: 1px solid transparent; box-shadow: var(--glass-depth-dark), var(--glass-lift-dark); } }
+
+/* Chips laid on pictures: butter or paper glass, so the photo shows at their edges. */
+.ph .badge-latest, .live-last-tag, .album-live, .album-shared {
+  background: var(--glass-butter);
+  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-chip-rim), 0 2px 8px -3px color-mix(in srgb, var(--p-night) 30%, transparent);
+}
+.ph .dl {
+  background: var(--glass-paper);
+  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-chip-rim), 0 2px 8px -3px color-mix(in srgb, var(--p-night) 28%, transparent);
+}
+.ph-check { background: color-mix(in srgb, var(--p-night) 16%, transparent); -webkit-backdrop-filter: blur(8px) saturate(1.6); backdrop-filter: blur(8px) saturate(1.6); }
+/* The shared album's buttons over its cover. */
+.btn-glass {
+  border-color: transparent;
+  background: linear-gradient(var(--glass-veil)) padding-box, var(--glass-edge-tint) border-box;
+  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-depth-tint), 0 8px 20px -12px rgb(0 0 0 / 0.45);
+  transition: scale 0.35s var(--spring);
+}
+.btn-glass:hover { background: linear-gradient(color-mix(in srgb, var(--p-bg) 20%, transparent)) padding-box, var(--glass-edge-tint) border-box; }
+.btn-glass:active { transform: none; scale: 0.95; }
+
+/* Segmented filters: the pressed segment is a small lens (no blur: it sits on the page). */
+.seg button[aria-pressed="true"] { box-shadow: var(--glass-chip-rim), 0 2px 6px -2px color-mix(in srgb, var(--p-night) 35%, transparent); }

@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 1010" width="1800" height="1010" role="img" aria-labelledby="t d">
+  <title id="t">erclair architecture</title>
+  <desc id="d">A camera uploads over FTP to SFTPGo, which keeps the file on its disk. The worker fetches it over SFTPGo's HTTP API, validates it and stores it in the library S3 bucket. Browsers reach the web service, which calls the API. The API and the worker share PostgreSQL. Browsers load photos from the library bucket through signed URLs.</desc>
+  <defs>
+    <style>
+      text { font-family: Outfit, "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: #1E2A20; }
+      .band { font-size: 13px; font-weight: 700; letter-spacing: .16em; fill: #56624F; }
+      .t { font-size: 24px; font-weight: 700; letter-spacing: -.01em; }
+      .s { font-size: 15px; fill: #56624F; }
+      .on-dark .t { fill: #F2EFE5; }
+      .on-dark .s { fill: #B3BEA9; }
+      .chip { font-size: 13px; font-weight: 700; letter-spacing: .04em; }
+      .lbl { font-size: 14px; font-weight: 600; fill: #56624F; }
+      .flow { fill: none; stroke: #3E5A44; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+      .data { fill: none; stroke: #A98F2F; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+      .dash { fill: none; stroke: #8C8A74; stroke-width: 2.2; stroke-dasharray: 2 8; stroke-linecap: round; stroke-linejoin: round; }
+      .ico { fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+    </style>
+    <marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#3E5A44"/></marker>
+    <marker id="ad" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#A98F2F"/></marker>
+    <marker id="am" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8C8A74"/></marker>
+    <linearGradient id="night" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22332A"/><stop offset="1" stop-color="#18241A"/></linearGradient>
+    <linearGradient id="sage" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E4ECD6"/><stop offset="1" stop-color="#D3DFC3"/></linearGradient>
+    <linearGradient id="butter" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FAF2CF"/><stop offset="1" stop-color="#F3E7B2"/></linearGradient>
+    <radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#E8D58B" stop-opacity=".55"/><stop offset="1" stop-color="#E8D58B" stop-opacity="0"/></radialGradient>
+    <filter id="sh" x="-20%" y="-20%" width="140%" height="170%"><feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#18241A" flood-opacity=".18"/></filter>
+    <filter id="shl" x="-20%" y="-20%" width="140%" height="170%"><feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#18241A" flood-opacity=".10"/></filter>
+  </defs>
+  <rect width="1800" height="1010" fill="#F3F0E8"/>
+  <circle cx="900" cy="500" r="560" fill="url(#glow)" opacity=".45"/>
+  <rect x="350" y="120" width="1340" height="280" rx="36" fill="url(#sage)" stroke="#3E5A44" stroke-opacity=".25"/>
+  <rect x="350" y="590" width="1340" height="320" rx="36" fill="url(#butter)" stroke="#A98F2F" stroke-opacity=".3"/>
+  <text x="390" y="164" class="band">ERCLAIR · THE 3 SERVICES</text>
+  <text x="390" y="634" class="band">COMPONENTS</text>
+
+  <path class="dash" marker-end="url(#am)" d="M175 220 V60 Q175 50 185 50 H1730 Q1740 50 1740 60 V745 Q1740 755 1730 755 H1654"/>
+  <rect x="780" y="34" width="320" height="32" rx="16" fill="#F3F0E8"/><text x="940" y="55" class="lbl" text-anchor="middle">library photos · signed URLs, 5 min</text>
+  <path class="flow" marker-end="url(#a)" d="M290 285 H388"/><text x="339" y="272" class="lbl" text-anchor="middle">HTTPS</text>
+  <path class="flow" marker-end="url(#a)" d="M290 755 H388"/><text x="339" y="742" class="lbl" text-anchor="middle">FTP(S)</text>
+  <path class="flow" marker-end="url(#a)" d="M730 285 H848"/><text x="789" y="272" class="lbl" text-anchor="middle">/api/*</text>
+  <path class="flow" marker-end="url(#a)" d="M900 370 C900 520 600 520 600 668"/>
+  <path class="data" marker-end="url(#ad)" d="M980 370 V668"/>
+  <path class="data" marker-end="url(#ad)" d="M1100 370 C1100 520 1400 520 1400 668"/>
+  <path class="data" marker-end="url(#ad)" d="M1380 370 C1380 520 1060 520 1060 668"/>
+  <path class="data" marker-end="url(#ad)" d="M1560 370 V668"/>
+  <rect x="690" y="476" width="100" height="30" rx="15" fill="#E7EBDA"/><text x="740" y="496" class="lbl" text-anchor="middle">accounts</text>
+  <path class="data" marker-end="url(#ad)" d="M690 668 C690 420 1450 620 1450 372"/>
+  <rect x="785" y="515" width="150" height="30" rx="15" fill="#F0EDDA"/><text x="860" y="535" class="lbl" text-anchor="middle">uploads · HTTP</text>
+  <path class="data" marker-end="url(#ad)" d="M730 755 H848"/><text x="789" y="742" class="lbl" text-anchor="middle">accounts</text>
+
+  <g filter="url(#shl)"><rect x="60" y="215" width="230" height="140" rx="26" fill="#FFFFFF" stroke="#DCD7C8"/></g>
+  <rect x="82" y="239" width="52" height="52" rx="15" fill="#E4ECD6"/>
+<g transform="translate(93 250) scale(1.2)"><path class="ico" stroke="#3E5A44" d="M3 6.5A2.5 2.5 0 0 1 5.5 4h13A2.5 2.5 0 0 1 21 6.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 15.5zM8 21h8M12 18v3"/></g>  <text x="150" y="270" class="t" style="font-size:22px">Browsers</text>
+  <text x="150" y="294" class="s">photographer,</text>
+  <text x="150" y="314" class="s">admin, guests</text>
+  <rect x="60" y="690" width="230" height="130" rx="26" fill="#18241A" filter="url(#shl)"/>
+  <g class="on-dark"><rect x="82" y="714" width="52" height="52" rx="15" fill="#2A3C2C"/><g transform="translate(93 725) scale(1.2)"><path class="ico" stroke="#E8D58B" d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.7l1.3-2h5l1.3 2h1.7A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5zM12 16a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z"/></g><text x="150" y="745" class="t" style="font-size:22px">Cameras</text>
+  <text x="150" y="769" class="s">any brand, FTP</text></g>
+<rect x="390" y="200" width="340" height="170" rx="28" fill="url(#night)" filter="url(#sh)"/><g class="on-dark"><rect x="414" y="224" width="52" height="52" rx="15" fill="#2A3C2C"/><g transform="translate(425 235) scale(1.2)"><path class="ico" stroke="#E8D58B" d="M3 6.5A2.5 2.5 0 0 1 5.5 4h13A2.5 2.5 0 0 1 21 6.5v11a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5zM3 9h18"/></g><text x="414" y="306" class="t">web</text><text x="414" y="332" class="s">Next.js · the UI</text><text x="414" y="354" class="s">no business logic</text><rect x="644" y="234" width="62" height="30" rx="15" fill="#2A3C2C"/><text x="675.0" y="254" class="chip" text-anchor="middle" style="fill:#E8D58B">:3000</text></g><rect x="850" y="200" width="340" height="170" rx="28" fill="url(#night)" filter="url(#sh)"/><g class="on-dark"><rect x="874" y="224" width="52" height="52" rx="15" fill="#2A3C2C"/><g transform="translate(885 235) scale(1.2)"><text x="12" y="17" text-anchor="middle" style="font-size:15px;font-weight:700;fill:#E8D58B;font-family:ui-monospace,Menlo,monospace">{ }</text></g><text x="874" y="306" class="t">api</text><text x="874" y="332" class="s">Flask · all business logic</text><text x="874" y="354" class="s">schema · auth · albums · signed URLs</text><rect x="1104" y="234" width="62" height="30" rx="15" fill="#2A3C2C"/><text x="1135.0" y="254" class="chip" text-anchor="middle" style="fill:#E8D58B">:5000</text></g><rect x="1310" y="200" width="340" height="170" rx="28" fill="url(#night)" filter="url(#sh)"/><g class="on-dark"><rect x="1334" y="224" width="52" height="52" rx="15" fill="#2A3C2C"/><g transform="translate(1345 235) scale(1.2)"><circle class="ico" cx="12" cy="12" r="3.2" stroke="#E8D58B"/><path class="ico" stroke="#E8D58B" d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></g><text x="1334" y="306" class="t">worker</text><text x="1334" y="332" class="s">Python · validates, stores, derives</text><text x="1334" y="354" class="s">thumbnails · EXIF · blurhash</text><rect x="1514" y="234" width="112" height="30" rx="15" fill="#E8D58B"/><text x="1570.0" y="254" class="chip" text-anchor="middle" style="fill:#18241A">1 REPLICA</text></g><rect x="390" y="670" width="340" height="170" rx="28" fill="#FFFFFF" stroke="#E3D79A" filter="url(#shl)"/><rect x="414" y="694" width="52" height="52" rx="15" fill="#F6ECC0"/><g transform="translate(425 705) scale(1.2)"><path class="ico" stroke="#A98F2F" d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2.5h7.5A2.5 2.5 0 0 1 21 10v7a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17z"/></g><text x="414" y="776" class="t">SFTPGo</text><text x="414" y="802" class="s">FTP server · keeps the uploads</text><text x="414" y="824" class="s">one chrooted account per photographer</text><rect x="850" y="670" width="340" height="170" rx="28" fill="#FFFFFF" stroke="#E3D79A" filter="url(#shl)"/><rect x="874" y="694" width="52" height="52" rx="15" fill="#F6ECC0"/><g transform="translate(885 705) scale(1.2)"><ellipse class="ico" cx="12" cy="6" rx="8" ry="3" stroke="#A98F2F"/><path class="ico" stroke="#A98F2F" d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></g><text x="874" y="776" class="t">PostgreSQL</text><text x="874" y="802" class="s">application data</text><text x="874" y="824" class="s">schemas public + sftpgo</text><rect x="1310" y="670" width="340" height="170" rx="28" fill="#FFFFFF" stroke="#E3D79A" filter="url(#shl)"/><rect x="1334" y="694" width="52" height="52" rx="15" fill="#F6ECC0"/><g transform="translate(1345 705) scale(1.2)"><path class="ico" stroke="#A98F2F" d="M5 8h14l-1.5 11.5a1.5 1.5 0 0 1-1.5 1.3H8a1.5 1.5 0 0 1-1.5-1.3zM4 8c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z"/></g><text x="1334" y="776" class="t">S3 storage</text><text x="1334" y="802" class="s">library bucket: what the app serves</text><text x="1334" y="824" class="s">originals, thumbnails, web sizes</text>  <g transform="translate(390 962)">
+    <path class="flow" d="M0 0H36"/><text x="48" y="5" class="lbl">requests and control</text>
+    <path class="data" d="M260 0H296"/><text x="308" y="5" class="lbl">data and files</text>
+    <path class="dash" d="M470 0H506"/><text x="518" y="5" class="lbl">direct download from the browser</text>
+  </g>
+</svg>
