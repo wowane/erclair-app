@@ -110,7 +110,7 @@ Prometheus metrics on every service, optional OpenTelemetry traces, plus ready-m
 | 🔍 Quality | `ruff` · `ty` · `hadolint` · web types and Biome · `docs` (strict MkDocs build) | ✅ | ✅ | ✅ |
 | 🧪 Test | `api` (unit and integration) · `worker` · `web` | ✅ | ✅ | ✅ |
 | 🚦 Gate | `Gate`: the status check required to merge | ✅ | ✅ | ✅ |
-| 🏗️ Build and push | `api` · `worker` · `web` · `docs` images, to the GitHub registry | ⛔ | ✅ `:<short sha>` | ✅ `:vX.Y.Z` |
+| 🏗️ Build and push | `api` · `worker` · `web` · `docs` images, to the GitHub registry | ⛔ | ✅ `:latest` | ✅ `:vX.Y.Z` · `:latest` |
 | 🚀 Release | [release-please](https://github.com/googleapis/release-please) | ⛔ | 📝 opens or updates the release pull request | 🏷️ tag, GitHub release and `CHANGELOG.md` |
 
 A release is made by merging the release pull request: the same run on `main` then creates it and pushes its images, as `ghcr.io/wowane/erclair-app/erclair-<service>:vX.Y.Z`. End-to-end tests run locally (`make e2e`).

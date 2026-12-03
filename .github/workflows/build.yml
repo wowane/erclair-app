@@ -4,7 +4,7 @@ on:
   workflow_call:
     inputs:
       tag:
-        description: Release tag (vX.Y.Z). Empty for a snapshot, tagged with the short sha
+        description: Release tag (vX.Y.Z). Empty for a snapshot, tagged `latest` only. A release also moves `latest`
         type: string
       ref:
         description: Commit to build, when not the one that triggered the run
@@ -39,17 +39,24 @@ jobs:
         env:
           TAG: ${{ inputs.tag }}
           SERVICE: ${{ matrix.service }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           revision="$(git rev-parse HEAD)"
+          image="ghcr.io/${GITHUB_REPOSITORY,,}/erclair-$SERVICE"
           if [ -n "$TAG" ]; then
-            tag="$TAG"
+            tags="$image:$TAG"
             version="${TAG#v}"
           else
-            tag="${revision::8}"
-            version="$tag"
+            tags=""
+            version="${revision::8}"
+          fi
+          # Runs on main are never cancelled and may finish out of order: only the head of main moves `latest`.
+          head="$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)"
+          if [ "$revision" = "$head" ]; then
+            tags="${tags:+$tags,}$image:latest"
           fi
           {
-            echo "name=ghcr.io/${GITHUB_REPOSITORY,,}/erclair-$SERVICE:$tag"
+            echo "tags=$tags"
             echo "version=$version"
             echo "revision=$revision"
           } >> "$GITHUB_OUTPUT"
@@ -62,12 +69,14 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # No tag: a snapshot of a commit that is no longer the head of main.
       - uses: docker/build-push-action@v7
+        if: steps.image.outputs.tags != ''
         with:
           context: ${{ matrix.context }}
           file: ${{ matrix.service }}/Dockerfile
           push: true
-          tags: ${{ steps.image.outputs.name }}
+          tags: ${{ steps.image.outputs.tags }}
           build-args: APP_VERSION=${{ steps.image.outputs.version }}
           labels: |
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
