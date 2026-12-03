@@ -1,0 +1,78 @@
+# Pipeline: Quality -> Test -> Gate -> Build -> Release, one reusable workflow per stage so each shows up in the
+# run graph. `Gate` is the one status check to require on `main`: it stays valid when jobs are added or renamed.
+#
+#   Pull request : Quality -> Test -> Gate
+#   Push on main : Quality -> Test -> Gate -> Build (snapshot images) -> Release (release-please)
+#                  Merging the release pull request tags vX.Y.Z, creates the GitHub release and pushes the
+#                  release images, in that same run.
+#
+# Images: ghcr.io/<owner>/<repo>/erclair-<service>:<short sha>   (snapshot, every push on main)
+#         ghcr.io/<owner>/<repo>/erclair-<service>:vX.Y.Z        (release)
+# <service> is api, worker, web, or docs (the documentation site, served by nginx on 8080).
+#
+# Runners: ubuntu-slim (1 vCPU, no Docker daemon, 15 min per job), ubuntu-latest where Docker is needed.
+# Repository setting needed by release-please: Settings > Actions > General >
+# "Allow GitHub Actions to create and approve pull requests". No secret to create.
+# End-to-end tests (`make e2e`) stay local for now.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# A new push to a pull request cancels its previous run. Runs on main are never cancelled (between a build and
+# its push, or in the middle of a release).
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    name: Quality
+    uses: ./.github/workflows/quality.yml
+
+  test:
+    name: Test
+    needs: quality
+    uses: ./.github/workflows/test.yml
+
+  # Runs even when a stage fails or is skipped: GitHub counts a skipped required check as passed.
+  gate:
+    name: Gate
+    if: always()
+    needs: [quality, test]
+    runs-on: ubuntu-slim
+    permissions: {}
+    steps:
+      - name: Require every stage to have succeeded
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "quality, test: $RESULTS"
+          for result in $RESULTS; do
+            [ "$result" = success ] || exit 1
+          done
+
+  build:
+    name: Build
+    if: github.event_name == 'push'
+    needs: gate
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/build.yml
+
+  release:
+    name: Release
+    if: github.event_name == 'push'
+    needs: build
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+      packages: write
+    uses: ./.github/workflows/release.yml

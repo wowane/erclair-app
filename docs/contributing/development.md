@@ -62,6 +62,17 @@ Write each test at the lowest level that can catch the bug.
 - A new variable carries its app's prefix, appears in that app's `.env.example`, on the status page, and in its [service page](../services/index.md).
 - A new metric is tested and listed in `deploy/monitoring/README.md`.
 
+## CI and releases
+
+GitHub Actions (`.github/workflows/ci.yml`) runs Quality, Test, Gate, Build and Release.
+
+- A pull request runs Quality and Test, then `Gate`, which succeeds only if both did. It is the status check to require on `main`.
+- A push to `main` also builds the snapshot images, `ghcr.io/wowane/erclair-app/erclair-<service>:<short sha>`.
+- [release-please](https://github.com/googleapis/release-please) keeps a release pull request up to date from the commits on `main`. Its checks wait for **Approve workflows to run**.
+- Merging the release pull request creates the tag, the GitHub release and the images `ghcr.io/wowane/erclair-app/erclair-<service>:vX.Y.Z`.
+
+End-to-end tests are not part of the CI: run `make e2e`.
+
 ## Documentation
 
 Markdown in `docs/`, built with MkDocs Material (`mkdocs.yml`).
