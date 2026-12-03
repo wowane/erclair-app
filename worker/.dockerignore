@@ -1,0 +1,6 @@
+.venv
+__pycache__
+.pytest_cache
+# Local configuration (secrets): the container gets it from Compose, never baked into the image
+.env
+.env.*

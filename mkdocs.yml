@@ -1,0 +1,112 @@
+site_name: erclair
+site_description: Shared in a flash. A better way to sync and share your photos, straight from your camera. Technical documentation.
+repo_url: https://github.com/wowane/erclair-app
+repo_name: wowane/erclair-app
+edit_uri: edit/main/docs/
+docs_dir: docs
+site_dir: site
+strict: true
+
+exclude_docs: |
+  requirements.txt
+  /Dockerfile*
+  /nginx.conf
+
+theme:
+  name: material
+  logo: assets/icon.svg
+  favicon: assets/icon.svg
+  language: en
+  font:
+    text: Plus Jakarta Sans
+    code: JetBrains Mono
+  palette:
+    - scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to dark mode
+    - scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-night
+        name: Switch to light mode
+  icon:
+    repo: fontawesome/brands/github
+  features:
+    - navigation.sections
+    - navigation.indexes
+    - navigation.top
+    - navigation.tracking
+    - navigation.footer
+    - search.suggest
+    - search.highlight
+    - navigation.instant
+    - navigation.instant.progress
+    - content.code.copy
+    - content.tabs.link
+    - content.action.edit
+    - toc.follow
+
+extra_css:
+  - https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;800&display=swap
+  - assets/theme.css
+
+plugins:
+  - search
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - def_list
+  - md_in_html
+  - tables
+  - pymdownx.keys
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tabbed:
+      alternate_style: true
+
+nav:
+  - Home: index.md
+  - Getting started:
+      - Local development: getting-started/local-development.md
+      - First photo: getting-started/first-photo.md
+  - Administration:
+      - administration/index.md
+      - General: administration/general.md
+      - Photographers: administration/photographers.md
+      - Sign-in and security: administration/sign-in.md
+      - Customization: administration/customization.md
+      - E-mail: administration/email.md
+      - Audit and privacy: administration/audit.md
+  - Services:
+      - Overview: services/index.md
+      - Web: services/web.md
+      - API: services/api.md
+      - Worker: services/worker.md
+      - FTP server (SFTPGo): services/sftpgo.md
+      - PostgreSQL: services/postgresql.md
+      - S3 storage: services/s3.md
+  - Architecture:
+      - Overview: architecture/overview.md
+      - Photo lifecycle: architecture/photo-lifecycle.md
+      - Storage: architecture/storage.md
+      - Database: architecture/database.md
+      - Security: architecture/security.md
+  - Contributing:
+      - Development: contributing/development.md

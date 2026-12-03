@@ -1,0 +1,172 @@
+/* ---------- Photos ---------- */
+.photos { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 560px) { .photos { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; } }
+.ph { position: relative; aspect-ratio: 4 / 3; border-radius: calc(var(--r) * 0.8); overflow: hidden; background: var(--bg-soft); }
+.ph img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.3s ease; }
+.ph:hover img { transform: scale(1.03); }
+.ph .badge-latest {
+  position: absolute; top: 8px; left: 8px; z-index: 1; padding: 3px 9px; border-radius: 999px;
+  background: var(--accent); color: var(--accent-ink); font-size: 11.5px; font-weight: 600;
+}
+.ph .placeholder {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  color: var(--ink); font-family: var(--font-d); font-weight: 700; font-size: 22px; letter-spacing: -0.01em;
+}
+.ph .placeholder small { font-family: var(--font-b); font-weight: 500; font-size: 11.5px; color: var(--muted); letter-spacing: 0; }
+.ph.raw .placeholder { background: var(--t2); padding-bottom: 34px; }
+.ph.jpeg .placeholder { background: var(--t3); }
+.ph .cap {
+  position: absolute; inset: auto 0 0 0; padding: 26px 10px 8px;
+  display: flex; flex-direction: column; gap: 1px;
+  background: linear-gradient(to top, color-mix(in srgb, var(--p-night) 78%, transparent), transparent);
+  color: #fff; font-size: 12px; font-weight: 500;
+}
+.ph .cap span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ph .cap .meta { font-size: 11px; opacity: 0.82; font-weight: 400; }
+.ph .dl {
+  position: absolute; top: 8px; right: 8px; width: 34px; height: 34px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: color-mix(in srgb, var(--p-surface) 92%, transparent); color: var(--ink); opacity: 0; transition: opacity 0.15s;
+}
+.ph .dl svg { width: 17px; height: 17px; }
+.ph:hover .dl, .ph .dl:focus-visible { opacity: 1; }
+@media (hover: none) { .ph .dl { opacity: 1; } }
+.ph-open { position: absolute; inset: 0; display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; color: inherit; font: inherit; }
+.ph-open:focus-visible { outline-offset: -3px; }
+.ph-blur { display: block; width: 100%; height: 100%; background-size: cover; background-position: center; }
+/* Under a photo the tile paints nothing: Safari blends a light background into the anti-aliased rounded
+   corners of the clipped image (two light pixels at the bottom of the tile). The blurhash is the backdrop. */
+.ph:has(.ph-blur) { background: none; }
+.ph img { display: block; opacity: 0; transition: opacity 0.35s ease, transform 0.3s ease; }
+.ph img.loaded { opacity: 1; }
+.ph .cap, .ph .badge-latest { pointer-events: none; }
+.ph .placeholder small { display: inline-flex; align-items: center; gap: 6px; }
+.ph .placeholder .spinner { width: 11px; height: 11px; border-width: 1.5px; }
+
+/* Full-screen viewer: night forest backdrop, photo centered, bar on top, info as a sheet. */
+/* Behind the viewer the whole screen is night, Safari's toolbar and home indicator area included. iOS 26 Safari
+   rounds the page's corners and fills behind them with the body's background (theme-color is ignored), so the
+   body turns night too. A pull to dismiss (`data-leaving`, PhotoViewer) gives the page its colour back as it shows through. */
+html:has(dialog.viewer[open]) { overflow: hidden; }
+html:has(dialog.viewer[open]:not([data-leaving])),
+html:has(dialog.viewer[open]:not([data-leaving])) body { background: var(--dark); }
+dialog.viewer {
+  position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0;
+  padding: 0; border: 0; color: var(--dark-ink);
+  /* --fade follows a pull down to dismiss: the page shows through as the photo leaves. */
+  background: color-mix(in srgb, var(--dark) calc(var(--fade, 1) * 100%), transparent); transition: --fade 0.2s linear;
+  display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
+}
+dialog.viewer:not([open]) { display: none; }
+dialog.viewer::backdrop { background: transparent; }
+.viewer-bar {
+  opacity: var(--chrome, 1);
+  display: flex; align-items: center; gap: 4px; padding: 8px 8px 8px 16px;
+  padding-top: max(8px, env(safe-area-inset-top)); min-width: 0;
+}
+.viewer-pos { font-size: 13px; color: var(--dark-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.viewer-name { flex: 1; min-width: 0; margin-left: 10px; font-size: 13.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+dialog.viewer:focus { outline: none; }
+.viewer-btn {
+  width: 42px; height: 42px; flex: none; border-radius: 50%; border: 0; background: none; color: inherit;
+  display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+}
+.viewer-btn[aria-pressed="true"] { background: color-mix(in srgb, var(--p-night-ink) 12%, transparent); }
+@media (hover: hover) { .viewer-btn:hover { background: color-mix(in srgb, var(--p-night-ink) 12%, transparent); } }
+.viewer-btn svg { width: 20px; height: 20px; }
+/* Zoom: the photo is transformed in place (useZoom), its original laid over it once decoded. The dialog
+   carries `data-zoomed` and `data-panning`; the neighbours and the arrows step aside. */
+.viewer-full { position: absolute; max-width: none; pointer-events: none; user-select: none; }
+.viewer-slide.is-current .viewer-img, .viewer-full { transform-origin: 50% 50%; }
+@media (hover: hover) and (pointer: fine) {
+  .viewer-slide.is-current .viewer-img { cursor: zoom-in; }
+  dialog.viewer[data-zoomed] .viewer-stage { cursor: grab; }
+  dialog.viewer[data-zoomed] .viewer-img { cursor: grab; }
+  dialog.viewer[data-panning] .viewer-stage, dialog.viewer[data-panning] .viewer-img { cursor: grabbing; }
+}
+dialog.viewer[data-zoomed] .viewer-nav, dialog.viewer[data-zoomed] .viewer-slide:not(.is-current) { visibility: hidden; }
+/* The zoom pill: always there with a mouse; on touch screens only once zoomed, as the way back. */
+.viewer-zoom {
+  position: absolute; z-index: 2; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); translate: -50% 0;
+  display: none; align-items: center; gap: 2px; padding: 3px; border-radius: 999px; opacity: var(--chrome, 1);
+}
+dialog.viewer[data-zoomed] .viewer-zoom { display: flex; }
+/* With a mouse the pill gets its own band under the fitted photo: it covers nothing until one zooms. */
+@media (hover: hover) and (pointer: fine) {
+  .viewer-zoom { display: flex; }
+  .viewer-stage .viewer-slide { padding-bottom: 68px; }
+}
+.viewer-zoom .viewer-btn { width: 36px; height: 36px; }
+.viewer-zoom .viewer-btn:disabled { opacity: 0.35; cursor: default; background: none; box-shadow: none; }
+.viewer-zoom .viewer-zoom-level {
+  position: relative; width: auto; min-width: 58px; padding: 0 8px; border-radius: 999px;
+  font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums;
+}
+.viewer-zoom .spinner { position: absolute; top: -30px; left: calc(50% - 8px); display: none; color: var(--dark-ink); }
+.viewer-zoom[data-loading] .spinner { display: block; }
+/* Browsing: a track of three slides (previous, current, next) moved as one compositor layer.
+   The stage takes every touch gesture (swipes, and pinch to zoom the photo) and clips the neighbours. */
+.viewer-stage { position: relative; min-height: 0; overflow: hidden; touch-action: none; overscroll-behavior: contain; will-change: transform; }
+.viewer-track { position: absolute; inset: 0; will-change: transform; backface-visibility: hidden; }
+.viewer-slide {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 0 8px 8px;
+  /* 24px between photos while dragging: GAP in PhotoViewer.tsx. */
+  transform: translate3d(calc(var(--slot) * (100% + 24px)), 0, 0);
+}
+@media (min-width: 720px) { .viewer-slide { padding: 0 72px 16px; } }
+.viewer-img {
+  display: block; max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain;
+  background-size: cover; background-position: center; user-select: none; -webkit-user-drag: none; -webkit-touch-callout: none;
+}
+.viewer-empty { max-width: 340px; text-align: center; display: flex; flex-direction: column; gap: 8px; color: var(--dark-muted); }
+.viewer-empty strong { font-family: var(--font-d); font-size: 32px; color: var(--dark-ink); }
+.viewer-nav {
+  position: absolute; z-index: 2; top: 50%; transform: translateY(-50%); width: 48px; height: 48px; border-radius: 50%;
+  border: 0; background: color-mix(in srgb, var(--p-night) 55%, transparent); color: var(--dark-ink); cursor: pointer;
+  display: none; align-items: center; justify-content: center;
+}
+.viewer-nav:hover { background: color-mix(in srgb, var(--p-night) 80%, transparent); }
+.viewer-nav svg { width: 24px; height: 24px; }
+.viewer-nav.prev { left: 12px; }
+.viewer-nav.next { right: 12px; }
+@media (hover: hover) and (pointer: fine) { .viewer-nav { display: inline-flex; } }
+/* Details: a bottom sheet on phones and tablets, a panel beside the photo on wide screens. */
+.viewer-info {
+  position: absolute; inset: auto 0 0 0; z-index: 3; margin: 0; max-height: 72dvh; overflow-y: auto;
+  display: flex; flex-direction: column; gap: 16px; background: var(--p-night); border-radius: 26px 26px 0 0;
+  padding: 18px 22px max(20px, env(safe-area-inset-bottom)); font-size: 13px; color: var(--dark-ink);
+  box-shadow: 0 -12px 40px rgb(0 0 0 / 0.35);
+}
+@media (min-width: 1100px) {
+  dialog.viewer { background: color-mix(in srgb, color-mix(in srgb, var(--p-night) 62%, #000) calc(var(--fade, 1) * 100%), transparent); }
+  dialog.viewer:has(.viewer-info) .viewer-stage { margin-right: 360px; }
+  .viewer-info { inset: 72px 24px auto auto; width: 336px; border-radius: 20px; padding: 22px; box-shadow: none; max-height: calc(100dvh - 96px); }
+}
+/* Shot details: a header with the aperture badge, then a plain label / value list. */
+@media (max-width: 1099px) {
+  .viewer-info::before { content: ""; align-self: center; flex: none; width: 36px; height: 4px; margin: -6px 0 -4px; border-radius: 2px; background: color-mix(in srgb, var(--p-night-ink) 22%, transparent); }
+}
+.shot { gap: 6px; }
+.shot-head { display: flex; align-items: center; gap: 12px; padding-bottom: 8px; }
+.shot-badge {
+  width: 36px; height: 36px; flex: none; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+  background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent);
+}
+.shot-badge svg { width: 20px; height: 20px; }
+.shot-head h2 { font-size: 17px; color: var(--dark-ink); }
+.shot-list { margin: 0; display: flex; flex-direction: column; }
+.shot-list > div {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 11px 0;
+  border-top: 1px solid color-mix(in srgb, var(--p-night-ink) 9%, transparent);
+}
+.shot-list dt { flex: none; color: var(--dark-muted); font-size: 13px; }
+.shot-list dd { margin: 0; min-width: 0; text-align: right; font-size: 13.5px; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.shot-sub { color: var(--dark-muted); font-weight: 500; }
+.shot-note { color: var(--dark-muted); font-size: 12.5px; padding-top: 6px; }
+
+.pending { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.pending li { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: var(--r-sm); background: var(--warn-bg); color: var(--warn-ink); font-size: 13px; }
+.pending li .mono { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; }
+
+.spinner { width: 16px; height: 16px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }

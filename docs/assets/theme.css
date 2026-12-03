@@ -1,0 +1,138 @@
+/* erclair docs theme: sage, butter, paper, night forest. Light by default. */
+:root {
+  --e-sage: #3e5a44;
+  --e-sage-dark: #2f4535;
+  --e-sage-soft: #5e8a62;
+  --e-butter: #e8d58b;
+  --e-paper: #f3f0e8;
+  --e-line: #dcd7c8;
+  --e-night: #18241a;
+  --md-primary-fg-color: var(--e-sage);
+  --md-primary-fg-color--light: var(--e-sage-soft);
+  --md-primary-fg-color--dark: var(--e-sage-dark);
+  --md-accent-fg-color: var(--e-sage);
+  --md-typeset-a-color: var(--e-sage);
+  --md-text-font: "Plus Jakarta Sans";
+  --e-heading: "Outfit", var(--md-text-font-family), sans-serif;
+}
+
+[data-md-color-scheme="default"] {
+  --md-default-bg-color: var(--e-paper);
+  --md-default-fg-color: #1f2a21;
+  --md-default-fg-color--light: #55605a;
+  --md-code-bg-color: #ebe7da;
+  --md-code-fg-color: #1f2a21;
+  --md-footer-bg-color: var(--e-sage-dark);
+  --md-typeset-color: #1f2a21;
+  --md-accent-fg-color--transparent: rgb(62 90 68 / 0.1);
+}
+
+[data-md-color-scheme="slate"] {
+  --md-hue: 130;
+  --md-default-bg-color: var(--e-night);
+  --md-default-bg-color--light: #1f2f22;
+  --md-default-fg-color: #ece8dc;
+  --md-default-fg-color--light: #b4bcb0;
+  --md-code-bg-color: #223326;
+  --md-typeset-a-color: var(--e-butter);
+  --md-accent-fg-color: var(--e-butter);
+  --md-primary-fg-color: #24372a;
+  --md-footer-bg-color: #101a12;
+  --e-line: #2f4234;
+}
+
+/* Header: sage band, paper text. */
+.md-header { background-color: var(--e-sage); color: #f3f0e8; }
+[data-md-color-scheme="slate"] .md-header { background-color: #24372a; }
+.md-header { box-shadow: none; }
+.md-search__form { border-radius: 999px; background-color: rgb(255 255 255 / 0.12); }
+.md-search__form:hover { background-color: rgb(255 255 255 / 0.2); }
+/* Wordmark, as in the app's top bar: butter "er", white "clair". */
+.md-header__title { font-family: var(--e-heading); font-weight: 600; }
+.md-header .md-header__title { margin-left: 0; }
+.md-header .md-header__button.md-logo { margin-right: 0; padding-right: 0.5rem; }
+.md-header__topic:first-child { display: flex; align-items: center; font-family: var(--e-heading); font-weight: 800; letter-spacing: -0.03em; }
+.md-header__topic:first-child .md-ellipsis { display: flex; align-items: center; height: 100%; font-size: 0; text-transform: lowercase; }
+.md-header__topic:first-child .md-ellipsis::before,
+.md-header__topic:first-child .md-ellipsis::after { font-size: 1.3rem; line-height: 1; }
+.md-header__topic:first-child .md-ellipsis::before { content: "er"; color: var(--e-butter); }
+.md-header__topic:first-child .md-ellipsis::after { content: "clair"; color: #fff; }
+
+/* Reading comfort. */
+.md-typeset { font-size: 0.78rem; line-height: 1.75; }
+.md-content__inner { margin-bottom: 3rem; }
+.md-typeset h1, .md-typeset h2, .md-typeset h3, .md-typeset h4 {
+  font-family: var(--e-heading);
+  color: var(--md-default-fg-color);
+  letter-spacing: -0.01em;
+}
+.md-typeset h1 { font-weight: 600; font-size: 2.1em; margin-bottom: 0.8em; }
+.md-typeset h2 {
+  font-weight: 600;
+  margin-top: 2.2em;
+  padding-bottom: 0.35em;
+  border-bottom: 1px solid var(--e-line);
+}
+.md-typeset img { border-radius: 10px; }
+.md-typeset p > img, .md-typeset figure img { border: 1px solid var(--e-line); box-shadow: 0 10px 30px -18px rgb(24 36 26 / 0.5); }
+
+/* Sidebar. */
+.md-nav__title { font-family: var(--e-heading); }
+.md-nav--primary > .md-nav__list > .md-nav__item--section > .md-nav__link {
+  font-family: var(--e-heading);
+  font-weight: 600;
+  color: var(--e-sage);
+}
+[data-md-color-scheme="slate"] .md-nav--primary > .md-nav__list > .md-nav__item--section > .md-nav__link { color: var(--e-butter); }
+.md-nav__link--active { font-weight: 600; }
+
+/* Code, tables, admonitions. */
+.md-typeset code { border-radius: 6px; padding: 0.1em 0.4em; }
+.md-typeset pre > code { border-radius: 10px; }
+.md-typeset .highlight { border: 1px solid var(--e-line); border-radius: 10px; }
+.md-typeset table:not([class]) {
+  border: 1px solid var(--e-line);
+  border-radius: 10px;
+  box-shadow: none;
+  overflow: hidden;
+  background: transparent;
+}
+.md-typeset table:not([class]) th { background: rgb(62 90 68 / 0.1); font-weight: 600; }
+.md-typeset table:not([class]) td, .md-typeset table:not([class]) th { border-color: var(--e-line); }
+.md-typeset .admonition, .md-typeset details {
+  border-radius: 10px;
+  box-shadow: none;
+  border-width: 1px;
+}
+.md-typeset .admonition.note, .md-typeset details.note { border-color: var(--e-sage); }
+.md-typeset .admonition.tip, .md-typeset details.tip { border-color: #b59a2c; }
+.md-typeset .tabbed-set { border-radius: 10px; }
+
+/* Footer and top button. */
+.md-footer { color: #f3f0e8; }
+.md-top { background: var(--e-sage); color: #fff; border-radius: 999px; box-shadow: 0 8px 24px -10px rgb(0 0 0 / 0.5); }
+
+/* Home cards: the whole card is the link, with a sage icon. */
+.md-typeset .grid.cards > ul > li {
+  position: relative;
+  background: rgb(255 255 255 / 0.55);
+  border: 1px solid var(--e-line);
+  border-radius: 14px;
+  padding: 0.9rem 1rem;
+  transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s;
+}
+[data-md-color-scheme="slate"] .md-typeset .grid.cards > ul > li { background: rgb(255 255 255 / 0.04); }
+.md-typeset .grid.cards > ul > li:hover {
+  border-color: var(--e-sage);
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px -14px rgb(30 42 32 / 0.35);
+}
+.md-typeset .card-link { text-decoration: none; font-family: var(--e-heading); font-weight: 600; }
+.md-typeset .card-link::after { content: ""; position: absolute; inset: 0; }
+.md-typeset .card-icon svg { fill: var(--e-sage); width: 1.6rem; height: 1.6rem; }
+[data-md-color-scheme="slate"] .md-typeset .card-icon svg { fill: var(--e-butter); }
+
+@media (prefers-reduced-motion: reduce) {
+  .md-typeset .grid.cards > ul > li { transition: none; }
+  .md-typeset .grid.cards > ul > li:hover { transform: none; }
+}

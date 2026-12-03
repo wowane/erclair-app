@@ -1,0 +1,270 @@
+/* ---------- Albums ---------- */
+/* Justified rows: each tile keeps its shape (--ar), a row shares one height, the last row stays natural. */
+.photos-gallery { display: flex; flex-wrap: wrap; gap: 4px; --row: 112px; }
+@media (min-width: 720px) { .photos-gallery { gap: 8px; --row: 210px; } }
+.photos-gallery::after { content: ""; flex: 1e6 1 0; }
+/* A handful of photos fill the width (bigger rows) instead of sitting in one corner. */
+.photos-gallery.is-few::after { display: none; }
+.photos-gallery.is-few .ph { max-height: 300px; }
+@media (min-width: 720px) { .photos-gallery.is-few .ph { max-height: 440px; } }
+.photos-gallery .ph { aspect-ratio: var(--ar, 1.5); flex: calc(var(--ar, 1.5) * 100) 1 calc(var(--ar, 1.5) * var(--row)); min-width: 0; border-radius: var(--tile-r); }
+.photos-gallery .ph .cap { opacity: 0; transition: opacity 0.15s; }
+@media (hover: hover) { .photos-gallery .ph:hover .cap { opacity: 1; } }
+@media (max-width: 719px) {
+  .photos-gallery .ph .dl { display: none; }
+  .photos-gallery .ph .placeholder { font-size: 15px; }
+  .photos-gallery .ph .placeholder small { display: none; }
+}
+
+/* Selecting photos: the header's "Select" button; while selecting, a night-glass bar takes the top bar's place
+   (cancel, count, select all) and the actions float above the tab bar, under the thumb. Nothing moves in the page. */
+.album-head-actions { gap: 8px; flex-wrap: wrap; }
+.select-open .select-open-label { display: none; }
+@media (max-width: 719px) { .select-open { min-width: 40px; min-height: 40px; padding: 0; } }
+@media (min-width: 720px) { .select-open .select-open-label { display: inline; } }
+/* Touch screens enter selection with a long press on a photo: no second entry point, no extra row. */
+@media (pointer: coarse) { .select-open { display: none; } }
+.select-bar {
+  position: fixed; z-index: 25; inset: 0 0 auto 0; height: 64px; display: flex; align-items: center; gap: 8px;
+  padding: 0 max(var(--gutter), calc((100vw - var(--page-max)) / 2 + var(--gutter)));
+  --dark-muted: var(--p-night-muted-2); color: var(--dark-ink); isolation: isolate; animation: select-in 0.25s var(--spring) both;
+}
+.select-bar::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: color-mix(in srgb, var(--p-night) 97%, transparent); box-shadow: var(--glass-depth-dark);
+  -webkit-backdrop-filter: var(--glass-blur-dark); backdrop-filter: var(--glass-blur-dark);
+}
+@media (min-width: 720px) { .select-bar { height: 72px; } }
+.select-bar .btn-ghost { background: transparent; border-color: transparent; color: var(--dark-ink); box-shadow: none; }
+.select-bar #select-all { border-color: rgb(255 255 255 / 0.28); }
+.select-bar .btn-ghost:hover { background: color-mix(in srgb, var(--dark-ink) 14%, transparent); }
+.select-count { flex: 1; min-width: 0; font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.select-actions {
+  position: fixed; z-index: 24; left: var(--gutter); right: var(--gutter); bottom: calc(84px + env(safe-area-inset-bottom));
+  display: flex; gap: 8px; padding: 8px; border-radius: 999px; isolation: isolate; box-shadow: var(--glass-lift-dark);
+  animation: select-up 0.3s var(--spring) both;
+}
+.select-actions::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; border: 1px solid transparent;
+  background: linear-gradient(var(--glass-night)) padding-box, var(--glass-edge-dark) border-box; box-shadow: var(--glass-depth-dark);
+  -webkit-backdrop-filter: var(--glass-blur-dark); backdrop-filter: var(--glass-blur-dark);
+}
+.select-actions .btn { flex: 1; justify-content: center; white-space: nowrap; }
+/* Phones: a centred card, one equal column per action, icon over label (a long label wraps, never clips). */
+@media (max-width: 719px) {
+  .select-actions { padding: 6px; border-radius: 24px; justify-content: center; gap: 4px; }
+  .select-actions .btn {
+    flex: 1 1 0; min-width: 0; min-height: 56px; flex-direction: column; gap: 4px; padding: 6px 4px; border-radius: 18px;
+    font-size: 12px; line-height: 1.2; white-space: normal; text-align: center; overflow-wrap: anywhere;
+  }
+  .select-actions .btn .icon, .select-actions .btn svg { flex: none; width: 22px; height: 22px; }
+  .select-actions .btn-ghost { color: var(--dark-ink); border-color: transparent; background: transparent; }
+}
+@media (min-width: 720px) {
+  .select-actions { left: 50%; right: auto; bottom: 32px; translate: -50% 0; animation-name: select-up-center; }
+  .select-actions .btn { flex: none; min-width: 150px; }
+}
+/* The "+" is for creating, not for selecting; the page and the toasts leave room for the bar. */
+.app-shell:has(.select-actions) .fab { display: none; }
+.page:has(.select-actions) { padding-bottom: 160px; }
+@media (max-width: 719px) { body:has(.select-actions) .toaster { bottom: calc(150px + env(safe-area-inset-bottom)); } }
+@keyframes select-in { from { opacity: 0; translate: 0 -12px; } }
+@keyframes select-up { from { opacity: 0; translate: 0 16px; } }
+@keyframes select-up-center { from { opacity: 0; translate: -50% 16px; } }
+@media (prefers-reduced-motion: reduce) { .select-bar, .select-actions { animation: none; } }
+
+/* Long press picks a photo: no callout or text selection stealing the gesture. */
+.ph-open { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.ph-toggle { cursor: pointer; }
+.ph-check {
+  position: absolute; top: 6px; left: 6px; width: 24px; height: 24px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 2px solid #fff; background: color-mix(in srgb, var(--p-night) 25%, transparent); color: transparent;
+  box-shadow: 0 1px 4px color-mix(in srgb, var(--p-night) 35%, transparent);
+}
+.ph-check svg { width: 14px; height: 14px; stroke-width: 3; }
+.ph.is-selected .ph-check { background: var(--brand); border-color: var(--brand); color: #fff; }
+.ph.is-selected img, .ph.is-selected .placeholder { transform: scale(0.88); border-radius: 6px; }
+.ph.is-selected { box-shadow: inset 0 0 0 3px var(--brand); }
+
+.albums { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 720px) { .albums { gap: 20px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); } }
+.album-card { display: flex; flex-direction: column; gap: 10px; color: inherit; text-decoration: none; }
+.album-cover {
+  position: relative; aspect-ratio: 4 / 3; border-radius: var(--r); overflow: hidden;
+  background: var(--bg-soft); border: 1px solid var(--line);
+}
+.album-card.is-live .album-cover { border: 2px solid var(--brand); }
+.album-cover img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.3s ease; }
+.album-card:hover .album-cover img { transform: scale(1.03); }
+.album-cover .placeholder {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  font-family: var(--font-d); font-weight: 700; font-size: 20px; background: var(--t2);
+}
+.album-cover .placeholder small { font-family: var(--font-b); font-weight: 500; font-size: 11.5px; color: var(--muted); }
+.album-cover-empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--line-3); }
+.album-cover-empty svg { width: 36px; height: 36px; }
+.album-live { position: absolute; top: 10px; left: 10px; box-shadow: 0 1px 3px rgb(0 0 0 / 0.15); }
+.album-meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.album-meta strong { font-family: var(--font-d); font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.check { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; font-size: 14px; }
+.check input { accent-color: var(--brand); width: 18px; height: 18px; margin: 1px 0 0; flex: none; }
+.check .hint { display: block; font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+.tabbar[hidden] { display: none; }
+
+/* ---------- Sharing (photographer side) ---------- */
+.album-shared { position: absolute; top: 10px; right: 10px; background: var(--accent); color: var(--accent-ink); box-shadow: 0 1px 3px rgb(0 0 0 / 0.15); }
+.album-shared svg { width: 13px; height: 13px; }
+dialog.share-modal { max-height: calc(100dvh - 32px); overflow-y: auto; overscroll-behavior: contain; }
+dialog.share-modal .body { gap: 18px; }
+.share-intro { display: flex; gap: 14px; align-items: flex-start; }
+.share-intro-icon {
+  flex: none; width: 44px; height: 44px; border-radius: 12px; background: var(--pill-bg); color: var(--brand);
+  display: flex; align-items: center; justify-content: center;
+}
+.share-intro-icon svg { width: 24px; height: 24px; }
+.share-card {
+  display: grid; grid-template-columns: 1fr; gap: 16px; align-items: center;
+  padding: 16px; border-radius: var(--r); background: var(--dark); color: var(--dark-ink);
+}
+@media (min-width: 520px) { .share-card { grid-template-columns: 148px minmax(0, 1fr); padding: 18px; } }
+.share-qr { width: min(168px, 50vw); aspect-ratio: 1; margin: 0 auto; border-radius: 10px; overflow: hidden; background: #fff; }
+@media (min-width: 520px) { .share-qr { width: 148px; } }
+.qr { display: block; width: 100%; height: 100%; color: var(--dark); }
+.share-link { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.share-scan { color: var(--dark-muted); }
+.share-url { font-family: var(--font-d); font-size: 18px; line-height: 1.25; overflow-wrap: anywhere; color: var(--dark-muted); }
+.share-url strong { display: inline-block; color: var(--accent); font-weight: 700; overflow-wrap: anywhere; }
+.share-card .btn-ghost { background: transparent; color: var(--dark-ink); border-color: color-mix(in srgb, var(--dark-ink) 30%, transparent); }
+.share-card .btn-ghost:hover { background: color-mix(in srgb, var(--dark-ink) 10%, transparent); }
+.share-section { display: flex; flex-direction: column; gap: 8px; padding-top: 16px; border-top: 1px solid var(--line); }
+.share-label { font-weight: 600; font-size: 13.5px; }
+.share-slug { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.share-slug .input { flex: 1 1 160px; min-width: 0; font-family: var(--mono); font-size: 14px; }
+.share-prefix { flex: 0 1 auto; min-width: 0; color: var(--muted); font-family: var(--mono); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 480px) { .share-prefix { flex-basis: 100%; } }
+.share-access { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.share-access p { flex: 1 1 180px; }
+.share-lock {
+  flex: none; width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  background: var(--bg-soft); color: var(--muted);
+}
+.share-lock.on { background: var(--accent); color: var(--accent-ink); }
+.share-lock svg { width: 18px; height: 18px; }
+.share-foot { display: flex; justify-content: flex-start; padding-top: 16px; border-top: 1px solid var(--line); }
+
+/* ---------- Shared album (guests) ---------- */
+.guest { min-height: 100dvh; display: flex; flex-direction: column; background: var(--bg); }
+.guest-by { font-size: 14px; font-weight: 600; opacity: 0.85; }
+/* The byline is a button when the photographer has a profile: a glass chip on the cover, with their photo. */
+.guest-byline {
+  display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; max-width: 100%;
+  min-height: 40px; padding: 4px 12px 4px 4px; border-radius: 999px; cursor: pointer;
+  background: color-mix(in srgb, var(--p-night) 55%, transparent); color: var(--dark-ink); border: 1px solid color-mix(in srgb, var(--p-night-ink) 32%, transparent);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  font: inherit; font-size: 14px; font-weight: 600; text-align: left;
+}
+.guest-byline:hover { background: color-mix(in srgb, var(--p-night) 70%, transparent); }
+.guest-byline:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.guest-byline span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.guest-byline::after { content: "›"; font-size: 20px; line-height: 1; color: var(--accent); margin-left: 2px; }
+.guest-byline-avatar { width: 32px; height: 32px; font-size: 12px; flex: none; }
+@media (max-width: 719px) { .guest-byline { min-height: 44px; } .guest-byline-avatar { width: 36px; height: 36px; } }
+
+/* The photographer's card: in a sheet from the hero, and signed under the gallery. */
+.pcard { display: flex; flex-direction: column; align-items: center; gap: 14px; min-width: 0; text-align: center; }
+.pcard-avatar { width: 72px; height: 72px; font-size: 24px; }
+.pcard-id { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; }
+.pcard-kicker { font-size: 12.5px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+.pcard h2, .pcard-name { font-family: var(--font-d); font-size: 24px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; overflow-wrap: anywhere; }
+.pcard-bio { font-size: 15px; line-height: 1.5; color: var(--ink); white-space: pre-line; overflow-wrap: anywhere; text-wrap: balance; }
+.pcard-links { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr; gap: 8px; width: 100%; }
+.pcard-links a {
+  text-align: left; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 14px; border-radius: var(--r);
+  background: var(--bg-soft); color: var(--ink); text-decoration: none; border: 1px solid transparent; min-width: 0;
+}
+.pcard-links a:hover { border-color: var(--line-3); background: var(--pill-bg); }
+.pcard-links svg { flex: none; width: 22px; height: 22px; color: var(--brand); }
+.pcard-links span { display: flex; flex-direction: column; min-width: 0; }
+.pcard-links strong { font-size: 14px; }
+.pcard-links small { font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+dialog.guest-card-modal .body { gap: 0; }
+dialog.guest-card-modal .actions { padding-top: 0; }
+/* Opening and closing mirror each other, backdrop included. */
+@keyframes sheet-out { to { transform: translateY(32px); opacity: 0; } }
+@keyframes backdrop-in { from { opacity: 0; } }
+@keyframes backdrop-out { to { opacity: 0; } }
+dialog.guest-card-modal[open]::backdrop { animation: backdrop-in 0.22s ease; }
+dialog.guest-card-modal[open].is-closing { animation: sheet-out 0.18s ease forwards; }
+dialog.guest-card-modal[open].is-closing::backdrop { animation: backdrop-out 0.18s ease forwards; }
+@media (min-width: 720px) { dialog.guest-card-modal { width: min(460px, calc(100vw - 32px)); } }
+@media (min-width: 720px) { .pcard-links { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); } }
+
+/* Account: the photographer's typed links. Tap the logo to pick the type from icons; drag the handle to reorder. */
+.link-rows { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.link-row { display: grid; grid-template-columns: 24px 40px minmax(0, 1fr) 40px; gap: 8px; align-items: center; border-radius: var(--r-sm); }
+.link-row.is-dragging { background: var(--bg-soft); box-shadow: 0 2px 10px rgb(0 0 0 / 0.12); }
+.link-grip { display: grid; place-items: center; width: 24px; height: 40px; padding: 0; border: 0; background: none; color: var(--muted); cursor: grab; touch-action: none; }
+.link-row.is-dragging .link-grip { cursor: grabbing; }
+.link-grip svg { width: 20px; height: 20px; stroke-width: 3; }
+.link-logo, .link-option { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: var(--r-sm); background: var(--bg-soft); color: var(--brand); cursor: pointer; }
+.link-logo svg, .link-option svg { width: 22px; height: 22px; }
+.link-picker { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; border-radius: var(--r-sm); background: var(--bg-soft); }
+.link-option { background: transparent; }
+.link-option[aria-checked="true"] { background: var(--brand); color: var(--bg); }
+.link-remove { padding: 0; width: 40px; justify-content: center; }
+.link-remove svg { width: 18px; height: 18px; }
+textarea.input { padding: 12px 14px; resize: vertical; min-height: 92px; line-height: 1.45; font-family: inherit; }
+.guest-hero {
+  position: relative; isolation: isolate; overflow: hidden;
+  display: flex; align-items: flex-end; min-height: 300px;
+  background: var(--dark); color: var(--dark-ink);
+}
+/* A banner, not a splash screen: the first row of photos shows within the first screen. */
+.guest-hero.has-cover { min-height: clamp(240px, 34svh, 360px); }
+.guest-hero-img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; animation: hero-in 1.2s ease both; }
+.guest-hero::after {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--p-night) 5%, transparent) 30%, color-mix(in srgb, var(--p-night) 55%, transparent) 62%, color-mix(in srgb, var(--p-night) 92%, transparent) 100%);
+}
+@keyframes hero-in { from { opacity: 0; transform: scale(1.04); } }
+.guest-hero-inner {
+  width: 100%; max-width: 1280px; margin: 0 auto; padding: 32px var(--gutter) 28px;
+  display: flex; flex-direction: column; gap: 10px;
+}
+@media (min-width: 720px) { .guest-hero-inner { padding-bottom: 32px; gap: 10px; } }
+.guest-hero h1 { font-size: clamp(34px, 5.2vw, 56px); font-weight: 800; letter-spacing: -0.03em; line-height: 1; overflow-wrap: anywhere; max-width: 18ch; }
+.guest-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-size: 14.5px; color: color-mix(in srgb, var(--dark-ink) 85%, transparent); }
+.guest-meta > span:not(.pill) + span:not(.pill)::before { content: "·"; margin-right: 14px; opacity: 0.6; }
+
+.guest-main { width: 100%; max-width: 1600px; margin: 0 auto; padding: 4px 3px 24px; flex: 1; scroll-margin-top: 0; display: flex; flex-direction: column; gap: 12px; }
+@media (min-width: 720px) { .guest-main { padding: 24px var(--gutter) 40px; } }
+.guest-live-hint { padding: 8px 12px 0; }
+@media (min-width: 720px) { .guest-live-hint { padding: 0; } }
+
+/* Justified rows: every tile grows in proportion to its aspect ratio, so a row shares one height
+   and each photo keeps its shape. The ::after filler stops the last row from stretching. */
+.jgrid { --row: 96px; --gap: 3px; list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--gap); }
+.jgrid::after { content: ""; flex-grow: 1000000; }
+@media (min-width: 560px) { .jgrid { --row: 170px; } }
+@media (min-width: 720px) { .jgrid { --row: 230px; --gap: 6px; } }
+@media (min-width: 1280px) { .jgrid { --row: 280px; } }
+@media (min-width: 1800px) { .jgrid { --row: 320px; } }
+.jgrid li {
+  position: relative; overflow: hidden; aspect-ratio: var(--ar);
+  flex: var(--ar) 1 calc(var(--ar) * var(--row));
+  background: var(--bg-soft) center / cover no-repeat; border-radius: var(--tile-r);
+}
+.jgrid button { position: absolute; inset: 0; display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
+.jgrid button:focus-visible { outline-offset: -3px; }
+.jgrid img { display: block; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.4s ease, transform 0.5s ease, filter 0.3s ease; }
+.jgrid img.loaded { opacity: 1; }
+@media (hover: hover) {
+  .jgrid li:hover img { transform: scale(1.025); filter: brightness(1.04); }
+}
+.guest-more { display: flex; justify-content: center; padding: 16px 0; }
+
+/* Move-to-album sheet: one full-width button per album. */
+.album-picker { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; max-height: 50dvh; overflow-y: auto; }
+.album-picker .btn { width: 100%; justify-content: flex-start; overflow-wrap: anywhere; text-align: left; }

@@ -1,0 +1,31 @@
+# `make screenshots` (scripts/screenshots.sh): the demo stack is docker-compose.yml with every app in a container
+# (profile `full`) and no published port, so it runs next to your dev stack. Only the browser container, on its
+# network, reaches it. The UI is captured in French.
+# The storage settings are pinned to the infrastructure's, whatever api/.env and worker/.env hold: the demo stack
+# only has the bucket its own containers create.
+services:
+  postgres: {ports: !reset []}
+  seaweedfs: {ports: !reset []}
+  sftpgo: {ports: !reset []}
+  mailpit: {ports: !reset []}
+  api:
+    ports: !reset []
+    environment:
+      API_S3_LIBRARY_BUCKET: ${S3_LIBRARY_BUCKET:-erclair-library}
+      API_S3_ACCESS_KEY_ID: ${S3_API_ACCESS_KEY_ID:-erclair-api-access-key}
+      API_S3_SECRET_ACCESS_KEY: ${S3_API_SECRET_ACCESS_KEY:-erclair-api-secret-key-change-me}
+      API_SFTPGO_DATA_DIR: /srv/sftpgo/erclair
+      API_SFTPGO_SERVICE_USER: erclair-service
+      API_SFTPGO_SERVICE_PASSWORD: erclair-service-password-change-me
+  worker:
+    ports: !reset []
+    environment:
+      WORKER_SFTPGO_USER: erclair-service
+      WORKER_SFTPGO_PASSWORD: erclair-service-password-change-me
+      WORKER_S3_LIBRARY_BUCKET: ${S3_LIBRARY_BUCKET:-erclair-library}
+      WORKER_S3_ACCESS_KEY_ID: ${S3_WORKER_ACCESS_KEY_ID:-erclair-worker-access-key}
+      WORKER_S3_SECRET_ACCESS_KEY: ${S3_WORKER_SECRET_ACCESS_KEY:-erclair-worker-secret-key-change-me}
+  web:
+    ports: !reset []
+    environment:
+      WEB_LOCALE: fr

@@ -1,0 +1,117 @@
+/* ---------- Toasts: feedback that floats instead of replacing the screen ---------- */
+/* A popover (top layer), so it shows above modal dialogs. Desktop: top right, under the bar. Phone: bottom,
+   above the tab bar. Night-forest glass, painted on ::before like the dock (it holds a button). */
+.toaster {
+  position: fixed; inset: auto; margin: 0; padding: 0; border: 0; background: transparent; overflow: visible; color: inherit;
+  top: 76px; right: var(--gutter); width: min(380px, calc(100vw - 2 * var(--gutter)));
+  flex-direction: column; gap: 10px; pointer-events: none;
+}
+.toaster:popover-open { display: flex; }
+@media (max-width: 719px) {
+  .toaster { top: auto; bottom: calc(84px + env(safe-area-inset-bottom)); left: var(--gutter); right: var(--gutter); width: auto; flex-direction: column-reverse; }
+}
+.toast {
+  position: relative; isolation: isolate; pointer-events: auto; overflow: hidden;
+  display: flex; align-items: flex-start; gap: 12px; padding: 12px 8px 14px 14px; border-radius: 16px;
+  color: var(--dark-ink); box-shadow: var(--glass-lift-dark);
+  animation: toast-in 0.45s var(--spring) both;
+}
+.toast::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; border: 1px solid transparent;
+  background: linear-gradient(var(--glass-night-strong)) padding-box, var(--glass-edge-dark) border-box;
+  box-shadow: var(--glass-depth-dark);
+  -webkit-backdrop-filter: var(--glass-blur-dark); backdrop-filter: var(--glass-blur-dark);
+}
+.toast-icon { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; flex: none; background: var(--accent); color: var(--accent-ink); }
+.toast-icon svg { width: 16px; height: 16px; }
+.toast[data-kind="error"] .toast-icon { background: var(--danger-bg); color: var(--danger); }
+.toast[data-kind="success"] .toast-icon { background: var(--pill-bg); color: var(--pill-ink); }
+.toast-text { margin: 0; flex: 1; min-width: 0; padding-top: 4px; font-weight: 500; font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
+.toast-close {
+  flex: none; width: 32px; height: 32px; border: 0; border-radius: 50%; background: transparent; color: var(--dark-muted);
+  display: grid; place-items: center; cursor: pointer;
+}
+.toast-close:hover { background: color-mix(in srgb, var(--dark-ink) 14%, transparent); color: var(--dark-ink); }
+.toast-close svg { width: 16px; height: 16px; }
+/* Time left, as a line that drains; it stops while the toast is hovered or focused. */
+.toast-timer { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: var(--accent); opacity: 0.8; transform-origin: left; animation: toast-timer var(--toast-ms) linear forwards; }
+.toast[data-kind="error"] .toast-timer { background: var(--danger-bg); }
+.toast[data-kind="success"] .toast-timer { background: var(--pill-bg); }
+.toast:hover .toast-timer, .toast:focus-within .toast-timer { animation-play-state: paused; }
+@keyframes toast-in { from { opacity: 0; transform: translateX(28px) scale(0.96); } to { opacity: 1; transform: none; } }
+@media (max-width: 719px) { @keyframes toast-in { from { opacity: 0; transform: translateY(24px) scale(0.96); } to { opacity: 1; transform: none; } } }
+@keyframes toast-timer { to { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) {
+  .toast { animation: toast-fade 0.2s both; }
+  .toast-timer { animation: none; display: none; }
+}
+@keyframes toast-fade { from { opacity: 0; } to { opacity: 1; } }
+
+
+/* ---------- Motion between screens (iOS) ---------- */
+@property --fade { syntax: "<number>"; inherits: true; initial-value: 1; }
+
+/* The details sheet rises from the bottom edge, and is dragged back down (PhotoViewer). */
+.viewer-sheet { display: contents; }
+@media (max-width: 1099px) {
+  .viewer-info { animation: sheet-in 0.32s var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)); touch-action: none; }
+}
+@keyframes sheet-in { from { transform: translate3d(0, 100%, 0); } }
+
+/* Route changes: the tab bar and top bar stay put, the page slides a short way (the direction says
+   where you are going) and fades. Tabs follow their order, going deeper (an album) slides from the right.
+   Short and decelerated: this is feedback, not choreography. */
+::view-transition { pointer-events: none; }
+.topbar { view-transition-name: topbar; }
+.tabbar { view-transition-name: tabbar; }
+::view-transition-group(topbar), ::view-transition-group(tabbar) { animation: none; z-index: 100; }
+::view-transition-old(topbar), ::view-transition-old(tabbar) { display: none; }
+::view-transition-new(topbar), ::view-transition-new(tabbar) { animation: none; }
+
+@keyframes page-fade { from { opacity: 0; } }
+@keyframes page-slide { from { translate: var(--slide, 0); } }
+::view-transition-old(.page-out) {
+  animation: 140ms ease-in both page-fade reverse, 240ms cubic-bezier(0.16, 1, 0.3, 1) both page-slide reverse;
+}
+::view-transition-new(.page-in) {
+  animation: 240ms cubic-bezier(0.16, 1, 0.3, 1) 60ms both page-fade, 340ms cubic-bezier(0.16, 1, 0.3, 1) both page-slide;
+}
+/* Old content leaves towards where we are going; new content arrives from there. */
+::view-transition-old(.go-next) { --slide: -28px; }
+::view-transition-new(.go-next) { --slide: 36px; }
+::view-transition-old(.go-prev) { --slide: 28px; }
+::view-transition-new(.go-prev) { --slide: -36px; }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(*), ::view-transition-new(*), ::view-transition-group(*) { animation-duration: 0s !important; animation-delay: 0s !important; }
+}
+
+/* Waiting for a screen: its outline appears at once, so a tap always answers. */
+.skel { display: flex; flex-direction: column; gap: 16px; }
+.skel-bar, .skel-tile { border-radius: 12px; background: var(--bg-soft); animation: skel 1.4s ease-in-out infinite; }
+.skel-bar { height: 18px; width: 60%; }
+.skel-bar.lg { height: 30px; width: 42%; }
+.skel-bar.sm { width: 34%; height: 14px; }
+.skel-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+@media (min-width: 720px) { .skel-grid { grid-template-columns: repeat(4, 1fr); } }
+.skel-tile { aspect-ratio: 4 / 3; border-radius: 18px; }
+@keyframes skel { 50% { opacity: 0.55; } }
+@media (prefers-reduced-motion: reduce) { .skel-bar, .skel-tile { animation: none; } }
+
+/* Back to the parent screen: an icon-only glass button beside the page title, 40px target for the thumb
+   (an edge swipe does the same, see EdgeSwipeBack). */
+.back-round {
+  flex: none; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%;
+  color: var(--ink); background: var(--glass-paper-strong); border: 1px solid var(--glass-hairline);
+  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-chip-rim), var(--glass-lift); transition: scale 0.35s var(--spring);
+}
+.back-round:active { scale: 0.94; }
+.back-round svg { width: 20px; height: 20px; }
+/* The edge swipe's chevron: it follows the finger, then goes. */
+.edge-back {
+  position: fixed; z-index: 30; left: 0; top: 50%; width: 40px; height: 40px; margin-top: -20px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; pointer-events: none; opacity: 0;
+  background: var(--glass-night); color: var(--dark-ink); box-shadow: var(--glass-lift-dark);
+  -webkit-backdrop-filter: var(--glass-blur-dark); backdrop-filter: var(--glass-blur-dark);
+}
+.edge-back svg { width: 20px; height: 20px; }

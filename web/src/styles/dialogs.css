@@ -1,0 +1,43 @@
+/* ---------- Dialog ---------- */
+dialog.modal {
+  border: 0; padding: 0; border-radius: var(--r-lg); background: var(--surface); color: var(--ink);
+  width: min(440px, calc(100vw - 32px)); box-shadow: 0 24px 64px -16px color-mix(in srgb, var(--p-night) 45%, transparent);
+}
+/* A dialog opened from inside a dark card (FTP card, drawer) is a DOM descendant of it and would inherit its
+   light-on-dark overrides: put the dialog back on the app's regular tokens. */
+.on-dark dialog.modal { color: var(--ink); }
+.on-dark dialog.modal h2 { color: var(--ink); }
+.on-dark dialog.modal .muted { color: var(--muted); }
+.on-dark dialog.modal .btn-ghost { background: var(--surface); color: var(--ink); border-color: var(--line-3); }
+.on-dark dialog.modal .btn-ghost:hover { background: var(--bg-soft); }
+.on-dark dialog.modal .alert { background: var(--danger-bg); color: var(--danger); }
+dialog.modal::backdrop { background: color-mix(in srgb, var(--p-night) 45%, transparent); backdrop-filter: blur(2px); }
+dialog.modal .body { padding: 24px; display: flex; flex-direction: column; gap: 12px; }
+dialog.modal .actions { display: flex; gap: 10px; justify-content: flex-end; padding: 0 24px 24px; flex-wrap: wrap-reverse; }
+@media (max-width: 480px) { dialog.modal .actions .btn { flex: 1; } }
+
+.danger-zone { border-color: color-mix(in srgb, var(--danger) 30%, var(--line)); }
+.action-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 0; flex-wrap: wrap; }
+.action-row + .action-row { border-top: 1px solid var(--line); }
+.action-row .txt { flex: 1 1 260px; }
+.note { display: flex; gap: 6px; align-items: center; margin-top: 6px; }
+.note svg { width: 16px; height: 16px; flex: none; }
+
+/* ---------- Radio choices (import presets) ---------- */
+.choices { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.choice {
+  display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; cursor: pointer;
+  border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface);
+  transition: border-color 0.15s, background 0.15s;
+}
+.choice:hover { border-color: var(--line-2); }
+.choice:has(input:checked) { border-color: var(--brand); background: color-mix(in srgb, var(--brand) 6%, var(--surface)); }
+.choice input { accent-color: var(--brand); width: 18px; height: 18px; margin: 2px 0 0; flex: none; }
+.choice-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.choice-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.choices:disabled .choice { cursor: progress; opacity: 0.75; }
+.action-row .txt strong { display: block; margin-bottom: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}

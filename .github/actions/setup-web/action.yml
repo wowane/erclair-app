@@ -1,0 +1,30 @@
+name: Set up the web app
+description: Node (.nvmrc), pnpm ("packageManager" of web/package.json) and the web dependencies
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v7
+      with:
+        node-version-file: .nvmrc
+        package-manager-cache: false
+    - name: Install pnpm through corepack
+      shell: bash
+      env:
+        # renovate: datasource=npm depName=corepack
+        COREPACK_VERSION: "0.36.0" # same as web/Dockerfile
+      run: npm install -g "corepack@$COREPACK_VERSION" && corepack enable
+    - name: Locate the pnpm store
+      id: pnpm
+      shell: bash
+      working-directory: web
+      run: echo "store=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+    - uses: actions/cache@v6
+      with:
+        path: ${{ steps.pnpm.outputs.store }}
+        key: pnpm-${{ runner.os }}-${{ hashFiles('web/pnpm-lock.yaml') }}
+        restore-keys: pnpm-${{ runner.os }}-
+    - name: Install dependencies
+      shell: bash
+      working-directory: web
+      run: pnpm install --frozen-lockfile
