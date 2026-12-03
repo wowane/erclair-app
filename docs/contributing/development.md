@@ -67,7 +67,7 @@ Write each test at the lowest level that can catch the bug.
 GitHub Actions (`.github/workflows/ci.yml`) runs Quality, Test, Gate, Build and Release.
 
 - A pull request runs Quality and Test, then `Gate`, which succeeds only if both did. It is the status check to require on `main`.
-- A push to `main` also builds the snapshot images, `ghcr.io/wowane/erclair-app/erclair-<service>:<short sha>`.
+- A push to `main` also builds the images `ghcr.io/wowane/erclair-app/erclair-<service>:latest`, overwriting the previous ones. Only the head of `main` takes the tag.
 - [release-please](https://github.com/googleapis/release-please) keeps a release pull request up to date from the commits on `main`. Its checks wait for **Approve workflows to run**.
 - Merging the release pull request creates the tag, the GitHub release and the images `ghcr.io/wowane/erclair-app/erclair-<service>:vX.Y.Z`.
 

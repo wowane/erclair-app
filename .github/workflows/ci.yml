@@ -2,12 +2,12 @@
 # run graph. `Gate` is the one status check to require on `main`: it stays valid when jobs are added or renamed.
 #
 #   Pull request : Quality -> Test -> Gate
-#   Push on main : Quality -> Test -> Gate -> Build (snapshot images) -> Release (release-please)
+#   Push on main : Quality -> Test -> Gate -> Build (latest images) -> Release (release-please)
 #                  Merging the release pull request tags vX.Y.Z, creates the GitHub release and pushes the
 #                  release images, in that same run.
 #
-# Images: ghcr.io/<owner>/<repo>/erclair-<service>:<short sha>   (snapshot, every push on main)
-#         ghcr.io/<owner>/<repo>/erclair-<service>:vX.Y.Z        (release)
+# Images: ghcr.io/<owner>/<repo>/erclair-<service>:latest   (last build of the head of main, release included)
+#         ghcr.io/<owner>/<repo>/erclair-<service>:vX.Y.Z   (release)
 # <service> is api, worker, web, or docs (the documentation site, served by nginx on 8080).
 #
 # Runners: ubuntu-slim (1 vCPU, no Docker daemon, 15 min per job), ubuntu-latest where Docker is needed.
