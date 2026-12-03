@@ -32,7 +32,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with: { persist-credentials: false }
-      - uses: astral-sh/setup-uv@v10.4.1
+      - uses: astral-sh/setup-uv@v10.4.2
         with: { version: "${{ env.UV_VERSION }}" }
       - run: uv sync --locked
       - run: uv run --locked pytest -q
@@ -50,7 +50,7 @@ jobs:
         with: { persist-credentials: false }
       # RAW previews and metadata: required, never skipped.
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends libimage-exiftool-perl
-      - uses: astral-sh/setup-uv@v10.4.1
+      - uses: astral-sh/setup-uv@v10.4.2
         with: { version: "${{ env.UV_VERSION }}" }
       - run: uv sync --locked
       - run: uv run --locked pytest -q
