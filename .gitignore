@@ -1,0 +1,28 @@
+# Secrets: every env file except the committed template
+.env
+.env.*
+!.env.example
+# Production Compose: one file per app next to .env
+deploy/docker-compose/*.env
+
+# Personal Claude Code overrides (the shared .claude/settings.json is committed)
+.claude/settings.local.json
+
+PLAN.md
+# MkDocs output
+/site
+node_modules
+.next
+.venv
+__pycache__
+.pytest_cache
+.coverage
+htmlcov
+# Playwright traces and screenshots of failed e2e tests
+test-results
+.DS_Store
+
+# Impeccable design hook: per-session cache with local absolute paths
+**/.impeccable/hook.cache.json
+# Logs of the apps started by `make e2e`
+e2e/apps.log

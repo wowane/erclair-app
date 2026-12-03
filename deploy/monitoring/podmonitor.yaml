@@ -1,0 +1,18 @@
+# Prometheus Operator: scrape the three services' /metrics endpoints.
+# Needs the PodMonitor CRD, so it is not part of the default kustomization (`kubectl apply -f`).
+# Without the operator, the pods carry `prometheus.io/*` annotations for annotation-based discovery.
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: erclair
+  namespace: erclair
+spec:
+  selector:
+    matchExpressions:
+      - key: app
+        operator: In
+        values: [api, worker, sftpgo]
+  podMetricsEndpoints:
+    - port: metrics
+      path: /metrics
+      interval: 15s

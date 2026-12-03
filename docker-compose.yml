@@ -1,0 +1,257 @@
+name: erclair-app
+
+# `docker compose up -d` starts the infrastructure; `make api`, `make worker` and `make web` run the apps on your
+# machine against it. Profile `full` (`make docker`) runs them in containers instead, from their images.
+#
+# The apps are configured by their own file (api/.env, worker/.env, web/.env: `make setup` creates them from the
+# .env.example next to them). The infrastructure has no file: its values are the development ones below, which
+# the apps' examples already match. Override one from the shell when needed (`FTP_PASSIVE_IP=192.168.1.20 make infra`).
+x-python-dev: &python-dev
+  profiles: ["full"]
+  restart: unless-stopped
+
+services:
+  # --- Infra -----------------------------------------------------------------
+  postgres:
+    image: postgres:19-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-erclair}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-erclair}
+      POSTGRES_DB: ${POSTGRES_DB:-erclair}
+    volumes:
+      - postgres:/var/lib/postgresql
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-erclair} -d ${POSTGRES_DB:-erclair}"]
+      interval: 3s
+      retries: 20
+
+  # One-shot, idempotent: role + schema `sftpgo` (see scripts/postgres/init.sh)
+  postgres-init:
+    image: postgres:19-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER:-erclair}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-erclair}
+      PGDATABASE: ${POSTGRES_DB:-erclair}
+      POSTGRES_DB: ${POSTGRES_DB:-erclair}
+      SFTPGO_DB_PASSWORD: ${SFTPGO_DB_PASSWORD:-sftpgo-change-me}
+    volumes:
+      - ./scripts/postgres/init.sh:/init.sh:ro
+    entrypoint: ["/init.sh"]
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  seaweedfs:
+    image: chrislusf/seaweedfs:4.56
+    entrypoint: ["/entrypoint.sh"]
+    environment:
+      # The library bucket, one S3 identity per service (scripts/seaweedfs/entrypoint.sh). The keys must match the apps'
+      # files: api = API_S3_* (api/.env), worker = WORKER_S3_* (worker/.env).
+      S3_LIBRARY_BUCKET: ${S3_LIBRARY_BUCKET:-erclair-library}
+      S3_API_ACCESS_KEY_ID: ${S3_API_ACCESS_KEY_ID:-erclair-api-access-key}
+      S3_API_SECRET_ACCESS_KEY: ${S3_API_SECRET_ACCESS_KEY:-erclair-api-secret-key-change-me}
+      S3_WORKER_ACCESS_KEY_ID: ${S3_WORKER_ACCESS_KEY_ID:-erclair-worker-access-key}
+      S3_WORKER_SECRET_ACCESS_KEY: ${S3_WORKER_SECRET_ACCESS_KEY:-erclair-worker-secret-key-change-me}
+      # Volumes are sparse: slots cost nothing until written. Room for the e2e bucket next to yours.
+      SEAWEEDFS_MAX_VOLUMES: "100"
+    volumes:
+      - ./scripts/seaweedfs/entrypoint.sh:/entrypoint.sh:ro
+      - ./scripts/seaweedfs/init-buckets.sh:/init-buckets.sh:ro
+      - seaweedfs:/data
+    ports:
+      - "8333:8333"   # S3 API
+      - "8888:8888"   # filer UI (browse buckets), debug only
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:9333/cluster/healthz && wget -q -O /dev/null http://127.0.0.1:8333/healthz"]
+      interval: 3s
+      retries: 30
+
+  # One-shot, idempotent: the library bucket (see ./scripts/seaweedfs/init-buckets.sh). The apps only use it.
+  seaweedfs-init:
+    image: chrislusf/seaweedfs:4.56
+    entrypoint: ["/init-buckets.sh"]
+    environment:
+      SEAWEEDFS_MASTER: seaweedfs:9333
+      S3_LIBRARY_BUCKET: ${S3_LIBRARY_BUCKET:-erclair-library}
+    volumes:
+      - ./scripts/seaweedfs/init-buckets.sh:/init-buckets.sh:ro
+    restart: "no"
+    depends_on:
+      seaweedfs:
+        condition: service_healthy
+
+  sftpgo:
+    image: drakkan/sftpgo:v2.7.6-alpine
+    # The temporary folder of atomic uploads must exist.
+    command: ["sh", "-c", "mkdir -p /srv/sftpgo/tmp && exec sftpgo serve"]
+    environment:
+      # Accounts live in Postgres, schema `sftpgo` (role `sftpgo`, search_path=sftpgo)
+      SFTPGO_DATA_PROVIDER__DRIVER: postgresql
+      SFTPGO_DATA_PROVIDER__HOST: postgres
+      SFTPGO_DATA_PROVIDER__PORT: "5432"
+      SFTPGO_DATA_PROVIDER__NAME: ${POSTGRES_DB:-erclair}
+      SFTPGO_DATA_PROVIDER__USERNAME: sftpgo
+      SFTPGO_DATA_PROVIDER__PASSWORD: ${SFTPGO_DB_PASSWORD:-sftpgo-change-me}
+      SFTPGO_DATA_PROVIDER__SSLMODE: "0"
+      SFTPGO_DATA_PROVIDER__CREATE_DEFAULT_ADMIN: "true"
+      SFTPGO_DATA_PROVIDER__TRACK_QUOTA: "1"
+      SFTPGO_DEFAULT_ADMIN_USERNAME: ${SFTPGO_ADMIN_USER:-admin}
+      SFTPGO_DEFAULT_ADMIN_PASSWORD: ${SFTPGO_ADMIN_PASSWORD:-change-me}
+      # FTP only: cameras do not speak SFTP, and the end-user web client is not needed.
+      SFTPGO_SFTPD__BINDINGS__0__PORT: "0"
+      SFTPGO_HTTPD__BINDINGS__0__ENABLE_WEB_CLIENT: "false"
+      SFTPGO_FTPD__BINDINGS__0__PORT: "2121"
+      SFTPGO_FTPD__BINDINGS__0__FORCE_PASSIVE_IP: ${FTP_PASSIVE_IP:-127.0.0.1}  # the machine's LAN IP for a real camera
+      SFTPGO_FTPD__PASSIVE_PORT_RANGE__START: "50000"
+      SFTPGO_FTPD__PASSIVE_PORT_RANGE__END: "50010"
+      # Atomic uploads: on its disk, SFTPGo writes to a temporary file and renames it once the transfer is over, so the
+      # worker never sees a file being written. Mode 1 drops the file of a failed transfer (mode 2 would keep it).
+      # The temporary folder is on the ingest area's volume (renames stay instant) and outside what the apps list.
+      SFTPGO_COMMON__UPLOAD_MODE: "1"
+      SFTPGO_COMMON__TEMP_PATH: /srv/sftpgo/tmp
+      # Prometheus /metrics (SFTPGo's own: connections, transfers, logins, quota…)
+      SFTPGO_TELEMETRY__BIND_ADDRESS: 0.0.0.0
+      SFTPGO_TELEMETRY__BIND_PORT: "9103"
+    ports:
+      - "2121:2121"
+      - "50000-50010:50000-50010"
+      - "8080:8080"   # HTTP API (+ admin console for debugging)
+      - "9103:9103"   # /metrics
+    volumes:
+      - sftpgo:/srv/sftpgo   # the ingest area (what cameras uploaded and the worker has not taken yet)
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 3s
+      retries: 30
+    depends_on:
+      postgres-init:
+        condition: service_completed_successfully
+
+  # Dev mail catcher: every e-mail the API sends lands here instead of going out (http://localhost:8025).
+  # In Administration > E-mail choose SMTP: server `localhost` (`mailpit` with `make docker`), port 1025,
+  # encryption "None".
+  mailpit:
+    image: axllent/mailpit:v1.34.1
+    ports:
+      - "8025:8025"   # web UI
+      - "1025:1025"   # SMTP
+    restart: unless-stopped
+
+  # --- Application -----------------------------------------------------------
+  api:
+    <<: *python-dev
+    build: api
+    command: >
+      sh -c "alembic upgrade head && flask --app erclair_api seed &&
+             flask --app erclair_api run --host 0.0.0.0 --port 5000 --debug"
+    env_file: api/.env
+    # api/.env points at localhost (the API on your machine): here the services are reached by their names.
+    environment:
+      API_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-erclair}:${POSTGRES_PASSWORD:-erclair}@postgres:5432/${POSTGRES_DB:-erclair}
+      API_SFTPGO_URL: http://sftpgo:8080
+      API_S3_ENDPOINT: http://seaweedfs:8333
+      API_METRICS_PORT: "9101"
+    volumes:
+      - ./api/src:/app/src
+      - ./api/migrations:/app/migrations
+    ports:
+      - "5001:5000"
+      - "9101:9101"   # /metrics
+    depends_on:
+      postgres:
+        condition: service_healthy
+      seaweedfs:
+        condition: service_healthy
+      seaweedfs-init:
+        condition: service_completed_successfully
+      sftpgo:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/api/health')"]
+      interval: 5s
+      retries: 20
+
+  worker:
+    <<: *python-dev
+    build: worker
+    command: ["watchfiles", "--filter", "python", "python -m erclair_worker", "src"]
+    env_file: worker/.env
+    environment:
+      WORKER_DATABASE_URL: postgresql://${POSTGRES_USER:-erclair}:${POSTGRES_PASSWORD:-erclair}@postgres:5432/${POSTGRES_DB:-erclair}
+      WORKER_SFTPGO_URL: http://sftpgo:8080
+      WORKER_S3_ENDPOINT: http://seaweedfs:8333
+      WATCHFILES_FORCE_POLLING: "true"
+      WORKER_METRICS_PORT: "9102"
+    ports:
+      - "9102:9102"   # /metrics
+    volumes:
+      - ./worker/src:/app/src
+    depends_on:
+      api:
+        condition: service_healthy
+
+  # Production-like Next.js build (`make docker`). `make dev` runs `pnpm dev` on your machine instead.
+  web:
+    profiles: ["full"]
+    build:
+      context: web
+      args:
+        WEB_API_URL: http://api:5000  # baked into the /api rewrite at build time
+    env_file: web/.env  # WEB_LOCALE: read at run time
+    environment:
+      WEB_API_URL: http://api:5000
+    ports:
+      - "3001:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+
+  # --- Tools (profile `tools`): the checks of `make lint` and `make test*`, run in containers ---------
+  test-api:
+    profiles: ["tools"]
+    build: api
+    working_dir: /app
+    # The sources are mounted: no rebuild between runs. Dev dependencies are installed on the fly
+    # (cached in the uv-cache volume). Integration tests use a throwaway `<db>_test` database.
+    command: ["uv", "run", "--locked", "pytest", "-q"]
+    environment:
+      TEST_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-erclair}:${POSTGRES_PASSWORD:-erclair}@postgres:5432/${POSTGRES_DB:-erclair}_test
+    volumes:
+      - ./api:/app
+      - uv-cache:/root/.cache/uv
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # The worker image ships exiftool: the RAW tests run instead of skipping.
+  test-worker:
+    profiles: ["tools"]
+    build: worker
+    working_dir: /app
+    command: ["uv", "run", "--locked", "pytest", "-q"]
+    volumes:
+      - ./worker:/app
+      - ./scripts:/scripts:ro   # fake RAW builder shared with `make camera`
+      - uv-cache:/root/.cache/uv
+
+  # Node + dev dependencies + sources (rebuilt on change: the layers are cached). Typecheck and unit tests.
+  web-tools:
+    profiles: ["tools"]
+    build:
+      context: web
+      target: tools
+    command: ["pnpm", "test"]
+    # Contract tests read files outside web/ (same relative layout as the repository)
+    volumes:
+      - ./docs:/docs:ro
+      - ./api/src:/api/src:ro
+
+volumes:
+  postgres:
+  seaweedfs:
+  sftpgo:
+  uv-cache:

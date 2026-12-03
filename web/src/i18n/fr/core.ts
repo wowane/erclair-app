@@ -1,0 +1,37 @@
+/** Shared words: app name, roles, navigation, time, plurals, footer, not-found page. */
+export const core = {
+  intl: "fr-FR",
+  tagline: "Partagé en un éclair.",
+  roles: { admin: "Admin", photographer: "Photographe" },
+  common: {
+    cancel: "Annuler",
+    copy: (what: string) => `Copier ${what}`,
+    copied: "Copié",
+    home: (app: string) => `${app}, accueil`,
+    signOut: "Se déconnecter",
+  },
+  nav: {
+    main: "Navigation principale",
+    photographers: "Photographes",
+    settings: "Administration",
+    account: "Mon compte",
+    accountMenu: "Menu du compte",
+    mySpace: "Mon espace",
+    albums: "Albums",
+    journal: "Journal",
+    live: "Direct",
+    device: "Appareil",
+  },
+  time: {
+    never: "jamais",
+    justNow: "à l'instant",
+    today: "Aujourd'hui",
+    yesterday: "Hier",
+    underAMinute: "moins d'1 min",
+  },
+  units: ["o", "Ko", "Mo", "Go", "To"],
+  plural: { photo: ["photo", "photos"] as [string, string], file: ["fichier", "fichiers"] as [string, string] },
+  toast: { dismiss: "Fermer la notification" },
+  footer: { site: "Site d'erclair" },
+  notFound: { title: "Page introuvable", text: "Ce lien n'existe pas ou plus.", back: "Retour à l'accueil" },
+};

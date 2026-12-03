@@ -1,0 +1,17 @@
+/* erclair stylesheet: plain CSS, one file per area (src/styles/), loaded in this order.
+   The order is the cascade: each layer refines the ones above it, so do not reorder the imports. */
+@import "../styles/tokens.css"; /* Design tokens, reset and base type. */
+@import "../styles/primitives.css"; /* Wordmark, buttons, forms, cards, pills. */
+@import "../styles/shell.css"; /* App shell, login, stats, user list, FTP card and the camera setup guide. */
+@import "../styles/photos.css"; /* Photo grid, viewer and details. */
+@import "../styles/dialogs.css"; /* Dialogs and radio choices. */
+@import "../styles/albums.css"; /* Albums, sharing (photographer side) and the shared album (guests). */
+@import "../styles/imports.css"; /* Footer and the import log. */
+@import "../styles/admin-system.css"; /* Admin: system page. */
+@import "../styles/layout.css"; /* The "light table" (desktop) and "pulse" (phone) layouts, that refine everything above. */
+@import "../styles/sage.css"; /* Sage: the chrome and a tint, never a content area. */
+@import "../styles/glass.css"; /* Liquid glass: the material of the floating layer. */
+@import "../styles/avatar.css"; /* Profile photo. */
+@import "../styles/admin.css"; /* Admin: settings, e-mail, invitations and a photographer's profile. */
+@import "../styles/branding.css"; /* Admin: appearance (white label) and e-mail messages. */
+@import "../styles/feedback.css"; /* Toasts and the motion between screens. */

@@ -1,0 +1,418 @@
+/* =====================================================================================
+   "Light table" (desktop) and "pulse" (phone) layouts.
+   Desktop: photos first, the camera's settings in a dark side drawer, a floating dock.
+   Phone: a dark app with a pulse, the latest photo big, and a bottom tab bar.
+   ===================================================================================== */
+
+/* ---------- Top bar: segmented pill navigation ---------- */
+.topbar { border-bottom-color: transparent; }
+.topbar nav {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 4px; gap: 2px;
+}
+.nav-link { min-height: 36px; padding: 0 14px; }
+.nav-link svg { width: 16px; height: 16px; }
+
+/* ---------- Space: live wall ---------- */
+.wall-section { display: none; }
+@media (min-width: 720px) { .wall-section { display: block; } }
+.photos-wall {
+  --wall-row: clamp(72px, 9vw, 124px);
+  grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: repeat(3, var(--wall-row)); grid-auto-rows: 0;
+  grid-auto-flow: dense; gap: 8px; overflow: hidden;
+}
+.photos-wall .ph { aspect-ratio: auto; border-radius: 14px; }
+.photos-wall .ph .cap { opacity: 0; transition: opacity 0.15s; }
+.photos-wall .ph:hover .cap, .photos-wall .ph:focus-within .cap { opacity: 1; }
+.photos-wall .ph .placeholder { font-size: 17px; }
+.photos-wall .ph .placeholder small { display: none; }
+.photos-wall .ph.latest .placeholder small { display: inline-flex; }
+.photos-wall .ph.latest .badge-latest { top: 12px; left: 12px; }
+/* Fewer photos than the mosaic holds: justified rows, the wall's look (rounder tiles, newest ringed). */
+/* Every row fills the width, the last one too (a showcase, not an archive); tall stretches are cropped. */
+.photos-wall-loose { --row: 180px; }
+.photos-wall-loose::after { display: none; }
+.photos-wall-loose .ph { border-radius: 14px; max-height: 300px; }
+.photos-wall-loose.is-few .ph { max-height: 380px; }
+.photos-wall-loose .ph.latest .badge-latest { top: 12px; left: 12px; }
+
+/* ---------- Space: the camera's settings drawer ---------- */
+.space-drawer {
+  background: var(--dark); color: var(--dark-ink); border-radius: 24px; padding: 24px; gap: 22px; align-self: start;
+}
+@media (min-width: 1100px) {
+  .space-drawer { position: sticky; top: 88px; max-height: calc(100dvh - 104px); overflow-y: auto; overscroll-behavior: contain; }
+  /* With the import route too (camera page) it is long: it scrolls with the page instead. */
+  .space-drawer:has(.flow) { position: static; max-height: none; overflow: visible; }
+}
+.space-drawer .cfield { grid-template-columns: 92px minmax(0, 1fr) auto; padding: 5px 6px 5px 12px; }
+.space-drawer .cfield .v.masked { letter-spacing: 0.06em; }
+.space-drawer .ftp-fields { gap: 6px; }
+@media (max-width: 420px) { .space-drawer .cfield { grid-template-columns: minmax(0, 1fr) auto; padding: 8px 6px 8px 14px; } }
+.space-drawer > .card { background: transparent; border: 0; padding: 0; border-radius: 0; }
+/* The card has no padding here: the round "?" reaches into the drawer's, 6px from its edges, to follow
+   the rounded corner (24px radius, 22px for the button). */
+.space-drawer .ftp-card .help-link { top: -18px; right: -18px; }
+@media (max-width: 719px) { .space-drawer .ftp-card .help-link { top: -12px; right: -12px; } }
+
+/* ---------- Space: floating dock (desktop) ---------- */
+.dock-wrap { display: none; }
+@media (min-width: 900px) {
+  .dock-wrap {
+    --page-x: calc(max(0px, (100vw - var(--page-max)) / 2) + var(--gutter));
+    display: flex; position: fixed; z-index: 15; bottom: 24px; left: 0; right: 0; justify-content: center; pointer-events: none;
+  }
+}
+@media (min-width: 1100px) {
+  .dock-wrap { left: var(--page-x); right: calc(var(--page-x) + var(--drawer-w) + 28px); }
+}
+.dock {
+  pointer-events: auto; display: flex; align-items: center; gap: 16px; max-width: 100%;
+  background: var(--dark); color: var(--dark-ink); border-radius: 999px; padding: 10px 12px 10px 22px;
+  box-shadow: 0 18px 40px -12px color-mix(in srgb, var(--p-night) 55%, transparent); font-size: 14px;
+}
+.dock-live { display: inline-flex; align-items: center; gap: 10px; white-space: nowrap; color: var(--dark-muted); }
+.dock-live .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--line-3); }
+.dock-live.is-live { color: var(--dark-ink); }
+.dock-live.is-live .dot { background: #7fd08a; box-shadow: 0 0 0 5px rgb(127 208 138 / 0.2); }
+.dock-sep { width: 1px; height: 22px; background: color-mix(in srgb, var(--dark-ink) 18%, transparent); }
+.dock-count { display: inline-flex; align-items: baseline; gap: 5px; line-height: 1; white-space: nowrap; color: var(--dark-muted); }
+.dock-count strong { font-family: var(--font-d); font-size: 20px; line-height: 1; color: var(--dark-ink); }
+.dock-link { display: inline-flex; align-items: center; gap: 6px; color: var(--dark-ink); text-decoration: none; font-weight: 500; white-space: nowrap; }
+.dock-link:hover { color: var(--accent); }
+.dock-link svg { width: 16px; height: 16px; }
+/* Last in the dock (no live album to share): same breathing room as on the left, not the button's 12px. */
+.dock-link:last-child { margin-right: 10px; }
+
+/* ---------- Albums: covers with their name on the picture ---------- */
+.albums { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 132px; grid-auto-flow: dense; gap: 10px; }
+@media (min-width: 720px) { .albums { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); grid-auto-rows: 232px; gap: 14px; } }
+.albums > li { min-height: 0; }
+.albums > li:first-child { grid-column: span 2; grid-row: span 2; }
+.album-card { height: 100%; gap: 0; }
+.album-cover { height: 100%; aspect-ratio: auto; border-radius: 20px; border: 0; background: var(--t2); }
+.album-card.is-live .album-cover { border: 0; outline: 3px solid var(--accent); outline-offset: 2px; }
+.album-cover-empty { color: color-mix(in srgb, var(--ink) 45%, transparent); }
+.album-meta {
+  position: absolute; inset: auto 0 0 0; padding: 56px 16px 14px; color: var(--p-night-ink); pointer-events: none;
+  background: linear-gradient(to top, color-mix(in srgb, var(--p-night) 82%, transparent), transparent);
+}
+.album-meta strong { font-size: 18px; color: inherit; }
+.album-meta .small { opacity: 0.85; }
+.albums > li:first-child .album-meta strong { font-size: 24px; }
+@media (max-width: 719px) { .albums > li:not(:first-child) .album-last { display: none; } .albums > li:not(:first-child) .album-meta strong { font-size: 16px; } }
+.album-live { background: var(--accent); color: var(--accent-ink); }
+.album-live .dot { background: var(--accent-ink); box-shadow: none; }
+.album-card:hover .album-cover img { transform: scale(1.04); }
+
+/* ---------- Import log: one card per import ---------- */
+.imp-list { background: none; border: 0; border-radius: 0; overflow: visible; display: flex; flex-direction: column; gap: 12px; }
+.imp-list:not(.imp-list-mini) > li { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; overflow: hidden; }
+.imp-list:not(.imp-list-mini) > li + li { border-top: 1px solid var(--line); }
+.imp-previews .imp-thumb { width: 52px; height: 52px; }
+
+/* ---------- Shared album: tighter, rounder mosaic ---------- */
+@media (min-width: 720px) { .jgrid { --gap: 6px; } }
+
+/* ---------- Dialogs: a bottom sheet on phones ---------- */
+@keyframes sheet-in { from { transform: translateY(32px); opacity: 0; } }
+@keyframes drawer-in { from { transform: translateX(40px); opacity: 0; } }
+dialog.modal[open] { animation: sheet-in 0.22s ease; }
+@media (max-width: 719px) {
+  dialog.modal, dialog.modal.modal-wide {
+    width: 100%; max-width: 100%; margin: auto 0 0; max-height: 92dvh; border-radius: 28px 28px 0 0; overflow-y: auto;
+  }
+  dialog.modal::before { content: ""; display: block; width: 40px; height: 4px; border-radius: 2px; background: var(--line-2); margin: 10px auto 0; }
+  dialog.modal .actions { padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+}
+
+/* Sharing on wide screens: a dark drawer sliding in from the right. */
+@media (min-width: 900px) {
+  dialog.share-modal {
+    --surface: var(--p-night); --ink: var(--p-night-ink); --muted: var(--p-night-muted); --line: var(--p-night-line); --line-2: var(--p-brand); --line-3: var(--p-night-line-3);
+    --bg-soft: var(--p-night-soft); --pill-bg: var(--p-brand-deep); --pill-ink: var(--p-night-pill-ink);
+    --brand: var(--p-accent); --brand-hover: var(--p-accent-light); --brand-ink: var(--p-ink);
+    margin: 0 0 0 auto; width: 440px; max-width: 100vw; height: 100dvh; max-height: 100dvh; border-radius: 0;
+    animation: drawer-in 0.24s ease;
+  }
+  /* The drawer's danger red (#a4452f) is ~2:1 on night forest: lift it for the drawer's own buttons. */
+  dialog.share-modal { --danger: #f0a994; --danger-bg: #3a2621; }
+  /* A confirmation opened from the drawer is its DOM child: bring it back to the light palette, so it reads as a
+     card floating above the drawer (like every other confirmation) instead of dark text-on-dark. */
+  dialog.share-modal dialog.modal {
+    --surface: var(--p-surface); --ink: var(--p-ink); --muted: var(--p-muted); --line: var(--p-line); --line-2: var(--p-line-2); --line-3: var(--p-line-3);
+    --bg-soft: var(--p-bg-soft); --pill-bg: var(--p-pill-bg); --pill-ink: var(--p-brand-deep);
+    --brand: var(--p-brand); --brand-hover: var(--p-brand-hover); --brand-ink: #ffffff;
+    --danger: #a4452f; --danger-bg: #f5e2da;
+  }
+  dialog.share-modal dialog.modal::backdrop { background: color-mix(in srgb, color-mix(in srgb, var(--p-night) 50%, #000) 60%, transparent); }
+  dialog.share-modal .input { background: var(--p-night-soft); }
+  dialog.share-modal .share-card { background: color-mix(in srgb, var(--p-night-ink) 6%, transparent); }
+  dialog.share-modal .share-url strong { color: var(--accent); }
+}
+
+/* ---------- Phone: the desktop palette, a pulse and a floating tab bar ---------- */
+/* Paper background like on desktop; the tab bar is a night-forest pill like the desktop dock,
+   the current tab in butter, so the navigation stands out from the page. */
+.live-hero { display: none; }
+.tabbar {
+  inset: auto 12px calc(10px + env(safe-area-inset-bottom)); gap: 4px; padding: 6px;
+  background: var(--dark); border: 0; border-radius: 999px; box-shadow: 0 16px 36px -14px color-mix(in srgb, var(--p-night) 60%, transparent);
+}
+.tabbar a { gap: 1px; padding: 7px 4px 6px; border-radius: 999px; color: var(--dark-muted); font-size: 11px; transition: background 0.15s, color 0.15s; }
+.tabbar a[aria-current="page"] { color: var(--accent-ink); background: var(--accent); }
+
+@media (max-width: 719px) {
+  /* The top bar keeps a hairline so it reads as a bar over the paper page when scrolling. */
+  .topbar { border-bottom-color: var(--line); }
+  .topbar-inner { height: 64px; }
+  .app-shell .space-drawer:not(.keep) { display: none; }
+  /* The camera tab opens on the connection and its settings, the steps come after. */
+  .app-shell .space-grid > .space-drawer.keep { order: -1; }
+  .app-shell .page-space .page-head .lede { display: none; }
+  .app-shell .page-space .page-head h1 { font-size: 24px; }
+
+  .live-hero { display: flex; flex-direction: column; gap: 14px; }
+  .pulse { position: relative; height: 250px; display: grid; place-items: center; }
+  .pulse-ring { position: absolute; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--live) 35%, transparent); }
+  .pulse-ring.r1 { width: 250px; height: 250px; }
+  .pulse-ring.r2 { width: 200px; height: 200px; border-color: color-mix(in srgb, var(--live) 55%, transparent); }
+  .pulse.is-live .pulse-ring { animation: pulse-ring 2.6s ease-out infinite; }
+  .pulse.is-live .pulse-ring.r2 { animation-delay: 1.3s; }
+  .pulse-core {
+    position: relative; width: 150px; height: 150px; border-radius: 50%; background: var(--surface);
+    border: 2px solid var(--live); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+  }
+  .pulse-core strong { font-family: var(--font-d); font-size: 46px; font-weight: 800; letter-spacing: -0.03em; line-height: 1; }
+  .pulse-core span { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .live-status { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 13px; color: var(--muted); }
+  .live-status .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+  .live-status.is-live { color: var(--live); }
+  .live-empty { text-align: center; padding: 8px 12px; }
+
+  .live-last {
+    position: relative; display: block; width: 100%; height: 210px; padding: 0; border: 0; border-radius: 22px;
+    overflow: hidden; background: var(--bg-soft); cursor: zoom-in;
+  }
+  .live-last img, .live-thumbs img { width: 100%; height: 100%; object-fit: cover; }
+  .live-last-tag {
+    position: absolute; left: 12px; bottom: 12px; max-width: calc(100% - 24px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    background: var(--accent); color: var(--accent-ink); border-radius: 999px; padding: 5px 12px; font-size: 12px; font-weight: 600;
+  }
+  .live-thumbs { list-style: none; margin: 0; padding: 0; display: flex; gap: 8px; }
+  .live-thumbs li { flex: 1 1 0; min-width: 0; }
+  .live-thumbs button { position: relative; display: block; width: 100%; height: 64px; padding: 0; border: 0; border-radius: 12px; overflow: hidden; background: var(--bg-soft); cursor: zoom-in; }
+  .live-last .placeholder, .live-thumbs .placeholder {
+    position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: var(--t3); color: var(--p-ink); font-family: var(--font-d); font-weight: 700;
+  }
+  .live-last .placeholder small, .live-thumbs .placeholder small { display: none; }
+}
+@keyframes pulse-ring { from { transform: scale(0.85); opacity: 1; } to { transform: scale(1.14); opacity: 0; } }
+
+/* ---------- Login: a password eye inside the field, a thumb-friendly phone layout ---------- */
+.input-prefix.has-suffix .input { padding-right: 52px; }
+.input-eye {
+  position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 44px; height: 44px;
+  display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 50%;
+  background: none; color: var(--muted); cursor: pointer;
+}
+.input-eye:hover { background: var(--bg-soft); color: var(--ink); }
+.input-eye svg { width: 20px; height: 20px; }
+
+/* Phones and small tablets: the brand fills the top, the form is a sheet in the thumb zone. */
+@media (max-width: 899px) {
+  .auth { display: flex; flex-direction: column; background: var(--brand); }
+  .auth-brand {
+    flex: 1 1 auto; min-height: 0; overflow: hidden; background: none; align-items: center; justify-content: center;
+    text-align: center; padding: max(40px, env(safe-area-inset-top)) var(--gutter) 28px;
+  }
+  .auth-hero { align-items: center; gap: 18px; }
+  .auth-lockup { flex-direction: column; gap: 14px; }
+  .auth-symbol { width: 84px; height: 84px; border-radius: 26px; }
+  .auth-symbol svg { width: 56px; height: 56px; }
+  .auth-brand .wordmark { font-size: 46px; }
+  .auth-copy { align-items: center; }
+  .auth-brand .tagline { font-size: 20px; max-width: 280px; opacity: 0.92; }
+  .auth-main {
+    flex: none; background: var(--bg); border-radius: 28px 28px 0 0; align-items: flex-start;
+    padding: 26px var(--gutter) calc(64px + env(safe-area-inset-bottom)); box-shadow: 0 -12px 40px rgb(0 0 0 / 0.25);
+  }
+  .auth-card { max-width: 440px; gap: 20px; }
+  .auth-card h1 { font-size: 28px; }
+  .auth-card .input { min-height: 52px; font-size: 16px; } /* 16px: iOS does not zoom the page on focus */
+  .auth-card .btn-block { min-height: 54px; font-size: 16px; }
+  .auth-card > .muted.small { text-align: center; }
+}
+/* An instance's own name is any length: smaller than erclair's wordmark, wrapping if it must. */
+.auth-brand .wordmark.brand-name { font-size: clamp(32px, 4.4vw, 56px); }
+/* A wide logo needs no tile around it. */
+.auth-symbol:has(.brand-img-wide) { width: auto; height: auto; max-width: 100%; background: none; }
+.auth-symbol .brand-img:not(.brand-img-wide) { max-width: 70%; max-height: 70%; }
+@media (max-width: 899px) { .auth-lockup { max-width: 100%; } }
+/* Short screens (keyboard open): keep the form, drop the pitch. */
+@media (max-width: 899px) and (max-height: 640px) {
+  .auth-copy { display: none; }
+  .auth-brand { padding-top: 20px; padding-bottom: 16px; }
+  .auth-symbol { width: 56px; height: 56px; border-radius: 16px; }
+  .auth-symbol svg { width: 38px; height: 38px; }
+  .auth-brand .wordmark { font-size: 34px; }
+}
+
+/* The page's main action ("new album", "add a photographer"): a round "+" floating bottom-right at every
+   width, above the phone's tab bar. Its label stays in the accessibility tree and slides out on hover or
+   keyboard focus where there is a pointer to hover with. */
+.fab {
+  position: fixed; z-index: 18; right: max(16px, env(safe-area-inset-right)); bottom: calc(90px + env(safe-area-inset-bottom));
+  min-width: 56px; min-height: 56px; padding: 0 15px; gap: 0; border-radius: 999px;
+  box-shadow: 0 12px 28px -8px color-mix(in srgb, var(--p-night) 55%, transparent);
+}
+.fab svg { width: 26px; height: 26px; }
+.fab .btn-label { max-width: 0; overflow: hidden; white-space: nowrap; opacity: 0; transition: max-width 0.22s ease, margin 0.22s ease, opacity 0.15s; }
+@media (hover: hover) and (pointer: fine) {
+  .fab:hover .btn-label, .fab:focus-visible .btn-label { max-width: 240px; margin: 0 4px 0 8px; opacity: 1; }
+}
+/* No tab bar (admin): the button sits in the corner. */
+.app-shell:has(.tabbar[hidden]) .fab { bottom: calc(20px + env(safe-area-inset-bottom)); }
+@media (min-width: 720px) { .fab, .app-shell:has(.tabbar[hidden]) .fab { right: 32px; bottom: 32px; } }
+@media (prefers-reduced-motion: reduce) { .fab .btn-label { transition: none; } }
+
+/* Shared album on a phone: a slim cover banner, the share button as a round icon, photos right below. */
+@media (max-width: 719px) {
+  .guest-hero, .guest-hero.has-cover { min-height: 168px; }
+  .guest-hero-inner { padding: 56px var(--gutter) 16px; gap: 4px; }
+  .guest-hero h1 { font-size: 28px; max-width: none; }
+  .guest-by { font-size: 12.5px; }
+  .guest-meta { font-size: 13px; gap: 4px 10px; }
+  .guest-hero::after { background: linear-gradient(180deg, color-mix(in srgb, var(--p-night) 45%, transparent) 0%, color-mix(in srgb, var(--p-night) 20%, transparent) 35%, color-mix(in srgb, var(--p-night) 88%, transparent) 100%); }
+}
+
+/* Share card: QR on top, the link with its copy button attached, secondary actions below. */
+.share-card { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 12px; text-align: center; padding: 20px 16px 16px; }
+@media (min-width: 520px) { .share-card { grid-template-columns: minmax(0, 1fr); padding: 22px 20px 18px; } }
+.share-card .share-qr { width: min(200px, 56vw); }
+.share-linkrow {
+  width: 100%; display: flex; align-items: center; gap: 6px; padding: 5px 5px 5px 14px; text-align: left;
+  border-radius: 999px; background: color-mix(in srgb, var(--p-night-ink) 10%, transparent); border: 1px solid color-mix(in srgb, var(--p-night-ink) 16%, transparent);
+}
+.share-linkrow .share-url { flex: 1 1 auto; min-width: 0; font-size: 14px; overflow-wrap: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.share-linkrow .share-url strong { display: inline; }
+.share-copy { flex: none; min-height: 40px; padding: 0 16px; }
+.share-actions { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.share-actions .btn { min-height: 42px; }
+@media (max-width: 519px) {
+  /* On a phone the address stays whole (the slug is the point): the copy button goes below, full width. */
+  .share-linkrow { flex-wrap: wrap; border-radius: 18px; padding: 12px; gap: 10px; }
+  .share-linkrow .share-url { flex-basis: 100%; white-space: normal; overflow-wrap: anywhere; text-align: center; font-size: 15px; }
+  .share-copy { flex: 1 1 100%; min-height: 46px; }
+}
+
+/* ---------- Space: section heads, import flow strip, scrolling journal ---------- */
+.section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.section-head h2 { font-size: 18px; }
+.journal-card .mini-stats { margin: 0 0 16px; padding: 0 0 16px; border-top: 0; border-bottom: 1px solid var(--line); }
+.journal-body { max-height: 520px; overflow-y: auto; overscroll-behavior: contain; margin-right: -8px; padding-right: 8px; }
+@media (max-width: 719px) { .journal-body { max-height: none; overflow: visible; margin: 0; padding: 0; } }
+
+/* ---------- Import flow: a route of three stops (camera → quality → album) ---------- */
+/* Row in the page (desktop), column in the dark settings drawer (camera page, phone).
+   While the camera sends, a photo travels along each leg of the route. */
+.space-flow { display: none; }
+@media (min-width: 720px) { .space-flow { display: block; } }
+.space-flow.keep { display: block; }
+
+.flow { --leg: 48px; display: flex; flex-direction: column; gap: 16px; padding: 20px 22px; }
+.flow-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 14px; }
+.flow-head h2 { font-size: 18px; }
+.route { list-style: none; margin: 0; padding: 0; display: flex; gap: var(--leg); }
+.stop { position: relative; flex: 1 1 0; min-width: 0; display: flex; }
+/* The leg between two stops, and the photo travelling along it. */
+.stop + .stop::before {
+  content: ""; position: absolute; top: 50%; left: calc(-1 * var(--leg) + 6px); width: calc(var(--leg) - 12px); height: 2px;
+  background: repeating-linear-gradient(90deg, var(--line-2) 0 6px, transparent 6px 11px); border-radius: 1px;
+}
+.stop + .stop::after {
+  content: ""; position: absolute; top: 50%; left: calc(-1 * var(--leg) + 2px); width: 8px; height: 8px; margin-top: -3px;
+  border-radius: 2px; background: var(--line-3); opacity: 0.5;
+}
+.flow.is-live .stop + .stop::before { background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--live) 70%, transparent) 0 6px, transparent 6px 11px); }
+.flow.is-live .stop + .stop::after { background: var(--accent); opacity: 1; animation: route-travel 2.4s cubic-bezier(0.6, 0, 0.3, 1) infinite; }
+.flow.is-live .stop:nth-child(3)::after { animation-delay: 1.2s; }
+@keyframes route-travel {
+  0% { transform: translateX(0) rotate(0); opacity: 0; }
+  15% { opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: translateX(calc(var(--leg) - 12px)) rotate(90deg); opacity: 0; }
+}
+
+.stop-in {
+  flex: 1; min-width: 0; display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 12px;
+  padding: 12px 14px 12px 12px; border-radius: 16px; border: 1px solid var(--line); background: var(--bg);
+  color: inherit; font: inherit; text-align: left;
+}
+button.stop-in { cursor: pointer; transition: border-color 0.15s, background-color 0.15s, box-shadow 0.15s; }
+button.stop-in:hover { border-color: var(--brand); background: var(--surface); box-shadow: 0 6px 18px -12px color-mix(in srgb, var(--p-ink) 35%, transparent); }
+button.stop-in:focus-visible { outline-offset: 2px; border-radius: 16px; }
+.stop-node {
+  width: 44px; height: 44px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+  background: var(--surface); color: var(--brand); border: 1px solid var(--line);
+}
+.stop-node svg { width: 20px; height: 20px; }
+.tone-live .stop-node { background: var(--brand); color: var(--brand-ink); border-color: var(--brand); }
+.is-album-live .stop-node { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.tone-danger .stop-node { background: var(--danger-bg); color: var(--danger); border-color: transparent; }
+.stop-body { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.stop-label { font-size: 11.5px; font-weight: 600; color: var(--muted); }
+.stop-value {
+  display: flex; align-items: center; gap: 7px; font-family: var(--font-d); font-size: 16px; font-weight: 650; line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.stop-sub { font-size: 12.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stop-sub.mono { font-family: var(--mono); font-size: 12px; }
+.stop-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--line-3); }
+.tone-live .stop-dot { background: var(--live); box-shadow: 0 0 0 3px color-mix(in srgb, var(--live) 25%, transparent); }
+.tone-danger .stop-value { color: var(--danger); }
+.tone-danger .stop-dot { background: var(--danger); }
+.stop-edit {
+  width: 32px; height: 32px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+  color: var(--muted); transition: color 0.15s, background-color 0.15s;
+}
+.stop-edit svg { width: 17px; height: 17px; }
+button.stop-in:hover .stop-edit { color: var(--brand-ink); background: var(--brand); }
+
+/* Between 720 and 1100 px the three stops get tight: shorter legs, smaller nodes. */
+@media (max-width: 1099px) {
+  .flow { --leg: 28px; }
+  .stop-in { grid-template-columns: 36px minmax(0, 1fr) auto; gap: 10px; padding: 10px 10px 10px 10px; }
+  .stop-node { width: 36px; height: 36px; }
+  .stop-node svg { width: 18px; height: 18px; }
+  .stop-edit { width: 28px; height: 28px; }
+}
+
+/* A column: in the dark drawer (camera page) and wherever the route is narrow. */
+.space-drawer .flow { --leg: 14px; padding: 22px 0 0; border-top: 1px solid color-mix(in srgb, var(--dark-ink) 14%, transparent); }
+.space-drawer > .card.flow { padding: 22px 0 0; }
+.space-drawer .route { flex-direction: column; }
+.space-drawer .stop + .stop::before {
+  top: calc(-1 * var(--leg)); left: 33px; width: 2px; height: var(--leg);
+  background: repeating-linear-gradient(180deg, color-mix(in srgb, var(--dark-ink) 30%, transparent) 0 4px, transparent 4px 7px);
+}
+.space-drawer .stop + .stop::after { display: none; }
+.space-drawer .flow.is-live .stop + .stop::before { background: repeating-linear-gradient(180deg, #9ad9a3 0 4px, transparent 4px 7px); }
+.space-drawer .flow-head h2 { color: var(--dark-ink); }
+.space-drawer .flow-head .muted, .space-drawer .stop-label, .space-drawer .stop-sub { color: var(--dark-muted); }
+.space-drawer .stop-in { background: color-mix(in srgb, var(--dark-ink) 6%, transparent); border-color: transparent; color: var(--dark-ink); }
+.space-drawer button.stop-in:hover { background: color-mix(in srgb, var(--dark-ink) 11%, transparent); border-color: color-mix(in srgb, var(--dark-ink) 22%, transparent); box-shadow: none; }
+.space-drawer .stop-node { background: transparent; color: var(--accent); border-color: color-mix(in srgb, var(--dark-ink) 18%, transparent); }
+.space-drawer .tone-live .stop-node { background: color-mix(in srgb, #9ad9a3 18%, transparent); color: #9ad9a3; border-color: transparent; }
+.space-drawer .is-album-live .stop-node { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.space-drawer .tone-live .stop-value { color: #9ad9a3; }
+.space-drawer .stop-edit { color: var(--dark-muted); }
+.space-drawer button.stop-in:hover .stop-edit { color: var(--accent-ink); background: var(--accent); }
+
+@media (prefers-reduced-motion: reduce) {
+  .flow.is-live .stop + .stop::after { animation: none; transform: translateX(calc((var(--leg) - 12px) / 2)); }
+}
+
+/* "Forgot your password?" under the password field of the login form. */
+.forgot-link { align-self: flex-end; margin-top: 2px; text-decoration: underline; text-underline-offset: 3px; }
+.forgot-link:hover { color: var(--text); }
