@@ -50,7 +50,7 @@ export function webInfo(env: Env = process.env, node = process.version): Service
   };
 }
 
-/** `APP_VERSION` baked into the image by CI (`X.Y.Z` or `pr-<n>-<sha>`), else `dev` (Docker Compose). */
+/** `APP_VERSION` baked into the image by CI (`X.Y.Z` or the short sha), else `dev` (Docker Compose). */
 export function appVersion(env: Env = process.env): string {
   return env.APP_VERSION || "dev";
 }

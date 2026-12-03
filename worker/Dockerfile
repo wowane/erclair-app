@@ -10,7 +10,7 @@ COPY pyproject.toml uv.lock* ./
 RUN uv sync --no-install-project --no-dev
 COPY . .
 
-# Release version reported on the admin system page (set by CI: X.Y.Z or pr-<n>-<sha>). Last, so it never busts the cache.
+# Release version reported on the admin system page (set by CI: X.Y.Z or the short sha). Last, so it never busts the cache.
 ARG APP_VERSION=dev
 ENV APP_VERSION=$APP_VERSION
 CMD ["python", "-m", "erclair_worker"]

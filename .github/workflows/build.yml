@@ -1,0 +1,77 @@
+name: Build
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: Release tag (vX.Y.Z). Empty for a snapshot, tagged with the short sha
+        type: string
+      ref:
+        description: Commit to build, when not the one that triggered the run
+        type: string
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  # One job per image: build then push in the same job.
+  image:
+    name: ${{ matrix.service }}
+    runs-on: ubuntu-latest # docker build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { service: api, context: api }
+          - { service: worker, context: worker }
+          - { service: web, context: web }
+          # mkdocs.yml sits at the root; docs/Dockerfile.dockerignore keeps the context to the docs
+          - { service: docs, context: . }
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+
+      - name: Name the image
+        id: image
+        env:
+          TAG: ${{ inputs.tag }}
+          SERVICE: ${{ matrix.service }}
+        run: |
+          revision="$(git rev-parse HEAD)"
+          if [ -n "$TAG" ]; then
+            tag="$TAG"
+            version="${TAG#v}"
+          else
+            tag="${revision::8}"
+            version="$tag"
+          fi
+          {
+            echo "name=ghcr.io/${GITHUB_REPOSITORY,,}/erclair-$SERVICE:$tag"
+            echo "version=$version"
+            echo "revision=$revision"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v4
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v7
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.service }}/Dockerfile
+          push: true
+          tags: ${{ steps.image.outputs.name }}
+          build-args: APP_VERSION=${{ steps.image.outputs.version }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.version=${{ steps.image.outputs.version }}
+            org.opencontainers.image.revision=${{ steps.image.outputs.revision }}
+          cache-from: type=gha,scope=${{ matrix.service }}
+          cache-to: type=gha,scope=${{ matrix.service }},mode=max

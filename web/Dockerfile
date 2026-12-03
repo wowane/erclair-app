@@ -23,7 +23,7 @@ ENV NODE_ENV=production PORT=3000 HOSTNAME=0.0.0.0 NEXT_TELEMETRY_DISABLED=1
 COPY --from=build /app/.next/standalone ./
 COPY --from=build /app/.next/static ./.next/static
 COPY --from=build /app/public ./public
-# Release version reported on the admin system page (set by CI: X.Y.Z or pr-<n>-<sha>). Last, so it never busts the cache.
+# Release version reported on the admin system page (set by CI: X.Y.Z or the short sha). Last, so it never busts the cache.
 ARG APP_VERSION=dev
 ENV APP_VERSION=$APP_VERSION
 USER node

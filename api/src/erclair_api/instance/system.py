@@ -28,7 +28,7 @@ STARTED_AT = datetime.now(UTC)
 
 
 def app_version() -> str:
-    """`APP_VERSION` baked into the image by CI (`X.Y.Z` or `pr-<n>-<sha>`), else `dev` (Docker Compose)."""
+    """`APP_VERSION` baked into the image by CI (`X.Y.Z` or the short sha), else `dev` (Docker Compose)."""
     return os.environ.get("APP_VERSION") or "dev"
 
 
