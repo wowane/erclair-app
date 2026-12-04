@@ -15,7 +15,11 @@ from pathlib import Path
 import requests
 
 ROOT = Path(__file__).resolve().parents[2]
-SAMPLES = sorted((ROOT / "scripts" / "samples").glob("*.jpg"))
+PHOTOS = ROOT / "scripts" / "samples"
+# Landscape photos (1600 px wide): the gallery tests rely on it. The portrait one is in `unique_portrait_jpeg`.
+SAMPLES = [
+    PHOTOS / "asia" / f"asia-{name}.jpg" for name in ("02-skyline", "03-crossing", "05-beach", "07-night")
+]
 
 WEB_URL = os.environ.get("E2E_WEB_URL", "http://localhost:3001").rstrip("/")
 FTP_HOST = os.environ.get("API_FTP_PUBLIC_HOST", "127.0.0.1")
@@ -74,7 +78,7 @@ def unique_jpeg(index: int = 0) -> bytes:
 
 def unique_portrait_jpeg() -> bytes:
     """A real portrait sample (1067x1600) with random trailing bytes: a new file on every call."""
-    return (ROOT / "scripts" / "samples" / "wedding" / "wedding-13.jpg").read_bytes() + uuid.uuid4().bytes
+    return (PHOTOS / "velo" / "velo-01-relay.jpg").read_bytes() + uuid.uuid4().bytes
 
 
 def fake_raw(brand: str = "sony") -> bytes:

@@ -115,8 +115,8 @@ def main() -> None:
         except Exception:
             browser = pw.chromium.launch(args=CHROME_ARGS)
         me = Client().login(*logins[FEATURED])
-        wedding = next(a for a in me.call("GET", "/me/albums")["albums"] if a["name"] == SHARED_ALBUM)
-        slug = me.call("GET", f"/me/albums/{wedding['id']}")["album"]["share"]["slug"]
+        shared = next(a for a in me.call("GET", "/me/albums")["albums"] if a["name"] == SHARED_ALBUM)
+        slug = me.call("GET", f"/me/albums/{shared['id']}")["album"]["share"]["slug"]
 
         def open_viewer(selector: str):
             def run(page):
@@ -174,7 +174,7 @@ def main() -> None:
             action=viewer_raw,
         )
         shoot(browser, "albums", "/albums", DESKTOP, logins[FEATURED])
-        shoot(browser, "share", f"/albums/{wedding['id']}", DESKTOP, logins[FEATURED], action=open_share)
+        shoot(browser, "share", f"/albums/{shared['id']}", DESKTOP, logins[FEATURED], action=open_share)
         shoot(browser, "journal", "/space/imports", DESKTOP, logins[FEATURED])
         shoot(browser, "guest", f"/a/{slug}", DESKTOP, None)
         shoot(browser, "account", "/account", DESKTOP, logins[FEATURED])
@@ -182,9 +182,7 @@ def main() -> None:
         shoot(browser, "space-mobile", "/space", MOBILE, logins[FEATURED])
         shoot(browser, "viewer-mobile", "/space", MOBILE, logins[FEATURED], action=viewer_info)
         shoot(browser, "albums-mobile", "/albums", MOBILE, logins[FEATURED])
-        shoot(
-            browser, "share-mobile", f"/albums/{wedding['id']}", MOBILE, logins[FEATURED], action=open_share
-        )
+        shoot(browser, "share-mobile", f"/albums/{shared['id']}", MOBILE, logins[FEATURED], action=open_share)
         shoot(browser, "camera-mobile", "/space/camera", MOBILE, logins[FEATURED])
         shoot(browser, "guest-mobile", f"/a/{slug}", MOBILE, None)
         shoot(browser, "guest-card-mobile", f"/a/{slug}", MOBILE, None, action=open_guest_card)
