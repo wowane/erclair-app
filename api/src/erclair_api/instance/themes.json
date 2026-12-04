@@ -1,10 +1,6 @@
 [
   {
     "id": "sage",
-    "mail": {
-      "button": "#0c0c10",
-      "link": "#b26b00"
-    },
     "palette": {
       "bg": "#f3f0e8",
       "bg-soft": "#eae6da",

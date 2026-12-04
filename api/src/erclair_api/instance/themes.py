@@ -14,8 +14,14 @@ from pathlib import Path
 @dataclass(frozen=True)
 class MailColors:
     brand: str  # headings, the verification code
-    button: str  # the call to action (white text on it)
+    button: str  # a dark fill, white text on it (custom templates)
     link: str
+    page: str  # around the card of the built-in message
+    ink: str  # its text
+    muted: str  # its secondary text
+    line: str  # its rules
+    accent: str  # its call to action
+    accent_text: str  # the text on the call to action
 
 
 CUSTOM_THEME = "custom"  # the admin's own colours (setting `theme_colors`)
@@ -23,12 +29,26 @@ CUSTOM_THEME = "custom"  # the admin's own colours (setting `theme_colors`)
 MIN_BRAND_CONTRAST = 6.0  # white text on the main colour
 MIN_ACCENT_CONTRAST = 4.5  # the accent on the main colour
 MAX_BACKGROUND_CONTRAST = 1.25  # the page background stays light: at most this contrast with white
+# The greys of an e-mail in custom colours: three colours say nothing about secondary text and rules.
+_MAIL_MUTED, _MAIL_LINE = "#55555e", "#dcdce1"
 
 
 def _mail_colors(theme: dict) -> MailColors:
     """The main colour everywhere, unless the theme says otherwise for its e-mails."""
-    brand = theme["palette"]["brand"]
-    return MailColors(**{"brand": brand, "button": brand, "link": brand, **theme.get("mail", {})})
+    palette = theme["palette"]
+    brand = palette["brand"]
+    colours = {
+        "brand": brand,
+        "button": brand,
+        "link": brand,
+        "page": palette["bg-soft"],
+        "ink": palette["ink"],
+        "muted": palette["muted"],
+        "line": palette["line"],
+        "accent": palette["accent"],
+        "accent_text": palette["ink"],
+    }
+    return MailColors(**{**colours, **theme.get("mail", {})})
 
 
 _PRESETS = json.loads(Path(__file__).with_name("themes.json").read_text(encoding="utf-8"))
@@ -79,5 +99,15 @@ def check_colors(value: str) -> str:
 
 def mail_colors(theme: str, colors: ThemeColors | None) -> MailColors:
     if theme == CUSTOM_THEME and colors:
-        return MailColors(brand=colors.brand, button=colors.brand, link=colors.brand)
+        return MailColors(
+            brand=colors.brand,
+            button=colors.brand,
+            link=colors.brand,
+            page=colors.background,
+            ink=colors.brand,
+            muted=_MAIL_MUTED,
+            line=_MAIL_LINE,
+            accent=colors.accent,
+            accent_text=colors.brand,
+        )
     return THEMES.get(theme, THEMES[DEFAULT_THEME])
