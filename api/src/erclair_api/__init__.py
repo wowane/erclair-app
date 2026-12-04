@@ -11,6 +11,7 @@ concern (`db`, `security`, `integrations`, `observability`). Routes call domains
 import logging
 
 from flask import Flask
+from flask.json.provider import DefaultJSONProvider
 
 from . import cli, routes
 from .config import Config
@@ -23,12 +24,16 @@ from .observability import audit, metrics, telemetry
 log = logging.getLogger("erclair_api")
 
 
+class JSONProvider(DefaultJSONProvider):
+    sort_keys = False  # answers keep the order they were built in
+
+
 def create_app(cfg: Config | None = None) -> Flask:
     cfg = cfg or Config.from_env()
     app = Flask(__name__)
     app.config["CFG"] = cfg
     app.config["SECRET_KEY"] = cfg.secret_key
-    app.json.sort_keys = False  # ty: ignore[unresolved-attribute] -- Flask's default provider has it
+    app.json = JSONProvider(app)
     init_engine(cfg.database_url)
     metrics.instrument_engine(engine())
     metrics.init_app(app)
