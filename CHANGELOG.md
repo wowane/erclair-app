@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1](https://github.com/wowane/erclair-app/compare/v0.2.0...v0.2.1) (2026-12-04)
+
+
+### Bug Fixes
+
+* **mail:** redesign the invitation and password reset e-mails ([#23](https://github.com/wowane/erclair-app/issues/23)) ([90bc54e](https://github.com/wowane/erclair-app/commit/90bc54e47ccfbb8b074236e4b9384f9fbf4aaddf))
+
 ## [0.2.0](https://github.com/wowane/erclair-app/compare/v0.1.2...v0.2.0) (2026-12-04)
 
 
