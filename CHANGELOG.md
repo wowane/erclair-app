@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.2.0](https://github.com/wowane/erclair-app/compare/v0.1.2...v0.2.0) (2026-12-04)
+
+
+### Features
+
+* **ci:** add ci badge and image paths to release notes ([#22](https://github.com/wowane/erclair-app/issues/22)) ([cdcc7d4](https://github.com/wowane/erclair-app/commit/cdcc7d4f33c048ffe8935b8ac562aea3bb082b9d))
+
+
+### Bug Fixes
+
+* **monitoring:** filter grafana dashboards by namespace ([#20](https://github.com/wowane/erclair-app/issues/20)) ([32f675f](https://github.com/wowane/erclair-app/commit/32f675f7f7e377e3aab7cf639229420525c92000))
+
 ## [0.1.2](https://github.com/wowane/erclair-app/compare/v0.1.1...v0.1.2) (2026-12-04)
 
 
