@@ -1,7 +1,9 @@
 """Cookie sessions stored in Postgres, plus the @login_required / @admin_required guards."""
 
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from functools import wraps
+from typing import Literal
 
 from flask import current_app, g, request
 from sqlalchemy import delete, select
@@ -70,6 +72,22 @@ def current_user() -> User | None:
 _SETUP_PATHS = ("/api/auth/me", "/api/me/mfa")
 
 
+Access = Literal["user", "admin"]
+
+# What each guard returned, and who it lets in.
+_guarded: dict[Callable, Access] = {}
+
+
+def access_of(view: Callable) -> Access | None:
+    """Who a view lets in (None: anyone), looking through the decorators stacked on its guard."""
+    layer: Callable | None = view
+    while layer is not None:
+        if layer in _guarded:
+            return _guarded[layer]
+        layer = getattr(layer, "__wrapped__", None)
+    return None
+
+
 def login_required(fn):
     @wraps(fn)
     def wrapper(*args, **kwargs):
@@ -79,8 +97,7 @@ def login_required(fn):
             raise ApiError(403, "mfa_setup_required", "Set up a second factor to continue.")
         return fn(*args, **kwargs)
 
-    # kept when admin_required wraps this
-    wrapper.access = getattr(fn, "access", "user")  # ty: ignore[unresolved-attribute]
+    _guarded[wrapper] = access_of(fn) or "user"  # stacked on admin_required, it stays "admin"
     return wrapper
 
 
@@ -95,5 +112,5 @@ def admin_required(fn):
             raise ApiError(403, "forbidden", "Admin only.")
         return fn(*args, **kwargs)
 
-    wrapper.access = "admin"  # read by openapi.py
+    _guarded[wrapper] = "admin"
     return wrapper

@@ -32,7 +32,7 @@ def _operation(app: Flask, endpoint: str, components: dict) -> dict:
     view = app.view_functions[endpoint]
     source = inspect.getsource(inspect.unwrap(view))
     doc = inspect.getdoc(inspect.unwrap(view)) or ""
-    access = getattr(view, "access", None)
+    access = sessions.access_of(view)
     op: dict = {
         "operationId": endpoint.replace(".", "_"),
         "tags": [endpoint.split(".")[0]],
