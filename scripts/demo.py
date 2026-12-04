@@ -28,21 +28,25 @@ FTP_PORT = os.environ.get("SHOTS_FTP_PORT", "2121")
 
 # name, email, ftp username, photos sent by the camera, suspended
 PHOTOGRAPHERS = [
-    ("Inès Moreau", "ines@atelier-moreau.fr", "imoreau", 32, False),
+    ("Inès Moreau", "ines@atelier-moreau.fr", "imoreau", 19, False),
     ("Hugo Martin", "hugo@hm-photo.fr", "hmartin", 5, False),
     ("Camille Roux", "camille@roux.photo", "croux", 0, False),
     ("Sacha Bernard", "sacha@bernard-images.fr", "sbernard", 0, True),
 ]
 FEATURED = "imoreau"  # whose space is captured
 SAMPLES = ROOT / "scripts" / "samples"
-# Each album has its own folder of sample photos (scripts/samples/<theme>, credits in CREDITS.md).
-LIVE_ALBUM = ("Weekend Saint Malo", "travel")  # the album the space (and the README hero) shows
+# Each album has its own folder of sample photos (scripts/samples/<folder>, credits in CREDITS.md), sent in file
+# name order: the last one is the album's cover, every fourth one leaves the camera as a RAW file.
+# The live album is what the space (and the README hero) shows. Its 11 photos fill the wall (web/src/lib/wall.ts) and
+# are numbered for its tiles: the last is the big one, 01 comes right after it (`mishaps` sends it second to last),
+# then 10 (the tall tile) down to 02. Wide pictures go where the tiles are wide.
+LIVE_ALBUM = ("Escapade en Asie", "asia")
 # Albums filled before the live one, so the albums page and the camera roll are not empty:
-# (name, theme, photos sent while it is live, shared). The camera roll gets the first photos, before any album.
+# (name, folder, shared). The camera roll gets the first photos, before any album.
 # The shared one is the guest page, the share drawer and the albums list's highlight.
-EARLIER_ALBUMS = [("Mariage Julie & Pierre", "wedding", 18, True)]
-SHARED_ALBUM = "Mariage Julie & Pierre"
-ROLL_PHOTOS = 3
+SHARED_ALBUM = "24h Vélos"
+EARLIER_ALBUMS = [(SHARED_ALBUM, "velo", True)]
+ROLL = "roll"  # the camera roll's photos
 # Profile photos: scripts/samples/avatars/<ftp username>.jpg (a photographer without one keeps the initials)
 AVATARS = SAMPLES / "avatars"
 
@@ -99,7 +103,7 @@ def seed() -> dict[str, tuple[str, str]] | None:
                 "/me/profile",
                 {
                     "name": name,
-                    "bio": "Photographe de mariage et de portrait, entre Lyon et la Drôme. Reportage sincère, lumière naturelle.",
+                    "bio": "Photographe de voyage et de sport, entre Lyon et la Drôme. Reportage sincère, lumière naturelle.",
                     "links": [
                         {"kind": "phone", "value": "+33 6 12 34 56 78"},
                         {"kind": "email", "value": "contact@atelier-moreau.fr"},
@@ -108,32 +112,32 @@ def seed() -> dict[str, tuple[str, str]] | None:
                     ],
                 },
             )
-            # Camera roll first, then each album live in turn, the travel album last (it stays live), the wedding shared.
-            camera(ftp_user, creds["ftp_password"], ROLL_PHOTOS)
-            stored = ROLL_PHOTOS
+            # Camera roll first, then each album live in turn, the trip last (it stays live), the race shared.
+            roll = photos(ROLL)
+            camera(ftp_user, creds["ftp_password"], files=roll)
+            stored = len(roll)
             settle(me, stored)  # the worker files a photo into the album that is live when it arrives
-            for album_name, theme, shots, shared in EARLIER_ALBUMS:
+            for album_name, folder, shared in EARLIER_ALBUMS:
                 album = me.call("POST", "/me/albums", {"name": album_name, "live": True})
                 if shared:
                     me.call("PUT", f"/me/albums/{album['id']}/share", {})
-                camera(ftp_user, creds["ftp_password"], shots, theme)
-                stored += shots
+                shots = photos(folder)
+                camera(ftp_user, creds["ftp_password"], files=shots)
+                stored += len(shots)
                 settle(me, stored)
-            live_name, live_theme = LIVE_ALBUM
+            live_name, live_folder = LIVE_ALBUM
             me.call("POST", "/me/albums", {"name": live_name, "live": True})
-            # The import log shows every outcome: a few shots, a resend and a HEIF file, then more shots.
+            # The import log shows every outcome: a few shots, a resend and a HEIF file, then the last shot.
             # Every photo of the live album is sent exactly once, so the wall shows no duplicate: one is
             # sent twice by `mishaps` (stored once), the others go before and after it.
-            live_photos = sorted((SAMPLES / live_theme).glob("*.jpg"))
-            expected = count - ROLL_PHOTOS - sum(n for _, _, n, _ in EARLIER_ALBUMS)
-            if len(live_photos) != expected:
+            live_photos = photos(live_folder)
+            if stored + len(live_photos) != count:
                 sys.exit(
-                    f"The live album needs {expected} sample photos, {live_theme} has {len(live_photos)}."
+                    f"{ftp_user} should have {count} photos, the samples make {stored + len(live_photos)}."
                 )
-            before, after = live_photos[1:-3], live_photos[-3:]
-            camera(ftp_user, creds["ftp_password"], 0, files=before)
+            camera(ftp_user, creds["ftp_password"], files=live_photos[1:-1])
             mishaps(ftp_user, creds["ftp_password"], live_photos[0])
-            camera(ftp_user, creds["ftp_password"], 0, files=after)
+            camera(ftp_user, creds["ftp_password"], files=live_photos[-1:])
         elif count:
             camera(ftp_user, creds["ftp_password"], count)
         if suspended:
@@ -150,20 +154,18 @@ def set_avatar(login: str, web_password: str) -> None:
         )
 
 
-def camera(
-    ftp_user: str, ftp_password: str, count: int, theme: str | None = None, files: list[Path] | None = None
-) -> None:
-    """Send `count` photos from the camera: the samples of `theme`, or the generic ones.
+def photos(folder: str) -> list[Path]:
+    return sorted((SAMPLES / folder).glob("*.jpg"))
 
-    With `files`, send exactly those photos, each once: every run of the camera shuffles its samples
-    on its own, so two runs on one theme could send the same photo twice.
-    """
+
+def camera(ftp_user: str, ftp_password: str, count: int = 0, files: list[Path] | None = None) -> None:
+    """Send `count` of the default samples from the camera, or exactly `files`, each once and in order."""
     with tempfile.TemporaryDirectory() as tmp:
-        env = {**os.environ, "SAMPLES_DIR": str(SAMPLES / theme)} if theme else None
+        env = None
         if files:
             for f in files:
                 shutil.copy(f, tmp)
-            env, count = {**os.environ, "SAMPLES_DIR": tmp}, len(files)
+            env, count = {**os.environ, "SAMPLES_DIR": tmp, "SAMPLES_IN_ORDER": "1"}, len(files)
         subprocess.run(
             [ROOT / "scripts" / "fake-camera.sh", ftp_user, ftp_password, str(count), FTP_HOST, FTP_PORT],
             check=True,
