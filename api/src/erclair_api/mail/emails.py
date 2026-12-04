@@ -13,7 +13,8 @@ MAX_TEMPLATE_CHARS = 100_000
 _IMAGES_AND_SOURCE = ("banner", "logo", "logo_wordmark", "source_url", "source_label")
 # Server-built HTML (mail/layout.py): the only values inserted unescaped.
 _HTML = ("brand_header", "brand_footer")
-_BRAND = (*_HTML, "app_name", "button_color", "link_color")
+_COLOURS = ("button_color", "link_color", "page_color", "ink_color", "muted_color", "line_color")
+_BRAND = (*_HTML, "app_name", *_COLOURS, "accent_color", "accent_text_color")
 _SHARED = (
     *_IMAGES_AND_SOURCE,
     *_BRAND,
@@ -47,15 +48,15 @@ COPY = {
     "en": {
         "subject": "{inviter} invites you to {app}",
         "title": "{app} invitation",
-        "heading": "Your photos, from camera to gallery.",
+        "heading": "Your place in the gallery is ready.",
         "fallback": "Button not working? Copy this link into your browser:",
-        "step1_title": "Shoot",
-        "step1_text": "Take photos with your camera, as usual.",
-        "step2_title": "Instant transfer",
-        "step2_text": "Pictures arrive online, no SD card or computer needed.",
-        "step3_title": "Share",
-        "step3_text": "Your web gallery is ready to view, in real time.",
-        "intro": "{inviter} invites you to join {app}, where every shot you take lands on your phone and computer quickly.",
+        "step1_title": "See",
+        "step1_text": "on all your screens",
+        "step2_title": "Share",
+        "step2_text": "with a QR code",
+        "step3_title": "Take home",
+        "step3_text": "in full size",
+        "intro": "{inviter} invites you to {app}: your photos arrive straight from your camera, ready to share.",
         "action": "Create my account",
         "expiry": "This link works once and expires in {days} days.",
         "ignore": "If you were not expecting this invitation, you can ignore this message.",
@@ -79,15 +80,15 @@ COPY = {
     "fr": {
         "subject": "{inviter} vous invite sur {app}",
         "title": "Invitation {app}",
-        "heading": "Vos photos, du boîtier à la galerie.",
+        "heading": "Votre place est prête dans la galerie.",
         "fallback": "Le bouton ne fonctionne pas\u00a0? Copiez ce lien dans votre navigateur\u00a0:",
-        "step1_title": "Déclenchez",
-        "step1_text": "Photographiez avec votre boîtier, comme d'habitude.",
-        "step2_title": "Transfert direct",
-        "step2_text": "Les images arrivent en ligne, sans carte SD ni ordinateur.",
-        "step3_title": "Partagez",
-        "step3_text": "Votre galerie Web est prête à être vue, en temps réel.",
-        "intro": "{inviter} vous invite à rejoindre {app} : chaque photo que vous prenez arrive sur votre téléphone et votre ordinateur rapidement.",
+        "step1_title": "Voir",
+        "step1_text": "sur tous vos écrans",
+        "step2_title": "Partager",
+        "step2_text": "avec un QR code",
+        "step3_title": "Emporter",
+        "step3_text": "en pleine taille",
+        "intro": "{inviter} vous invite sur {app} : vos photos arrivent directement de votre boîtier, prêtes à être partagées.",
         "action": "Créer mon compte",
         "expiry": "Ce lien ne fonctionne qu'une fois et expire dans {days} jours.",
         "ignore": "Si vous n'attendiez pas cette invitation, vous pouvez ignorer ce message.",
@@ -165,7 +166,8 @@ def _common(locale: str, app_url: str, link: str, banner: str, brand: Brand, c: 
     lang = locale if locale in COPY else "en"
     colours = mail_colors(brand.theme, brand.colors)
     wordmark = f"{app_url}/mail-logo-wordmark.png"
-    shown_banner = banner or ("" if brand.own else f"{app_url}/mail-banner-{lang}.png")
+    built_in = "" if brand.own else f"{app_url}/mail-banner-{lang}.png"
+    shown_banner = banner or built_in
     # An instance with its own identity never has erclair's pictures stand for it: its banner and logo, else nothing.
     # A template written for the built-in pictures sizes them itself, so each blank keeps the shape of the picture it
     # replaces. `logo_wordmark` is the signature: it follows its switch.
@@ -183,8 +185,17 @@ def _common(locale: str, app_url: str, link: str, banner: str, brand: Brand, c: 
         "app_name": brand.name,
         "button_color": colours.button,
         "link_color": colours.link,
-        "brand_header": layout.header(brand, shown_banner, app_url, link),
-        "brand_footer": layout.footer(brand, colours.link, wordmark, SOURCE_URL, c["source"]),
+        "page_color": colours.page,
+        "ink_color": colours.ink,
+        "muted_color": colours.muted,
+        "line_color": colours.line,
+        "accent_color": colours.accent,
+        "accent_text_color": colours.accent_text,
+        "brand_header": layout.header(brand, shown_banner, app_url, link, colours),
+        # Under erclair's own banner a second logo would repeat it: the signature is then written.
+        "brand_footer": layout.footer(
+            brand, colours, "" if built_in and shown_banner == built_in else wordmark, SOURCE_URL, c["source"]
+        ),
         "link": link,
         "app_url": app_url,
         "lang": lang,

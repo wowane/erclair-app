@@ -53,6 +53,6 @@ Secrets saved from the administration space are encrypted in the database with a
 
 They are edited in **Administration → E-mail**: banner (PNG or JPEG, 300 KB at most) and HTML. Once the instance has its own name, logo or icon, the built-in erclair banner is no longer sent.
 
-A custom HTML template follows the identity through these placeholders: `{{brand_header}}`, `{{brand_footer}}`, `{{app_name}}`, `{{button_color}}`, `{{link_color}}`. A template saved earlier keeps its own markup: add them, or restore the built-in message and edit it again.
+A custom HTML template follows the identity through these placeholders: `{{brand_header}}`, `{{brand_footer}}`, `{{app_name}}`, and the theme's colours: `{{accent_color}}` with `{{accent_text_color}}` on it, `{{page_color}}`, `{{ink_color}}`, `{{muted_color}}`, `{{line_color}}`, `{{link_color}}` and `{{button_color}}` (a dark fill for white text). A template saved earlier keeps its own markup: add them, or restore the built-in message and edit it again.
 
 The messages follow the instance's [identity](customization.md).

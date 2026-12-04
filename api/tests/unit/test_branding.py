@@ -6,10 +6,11 @@ import pytest
 
 from erclair_api.instance import brand, settings, themes
 from erclair_api.instance.brand import Brand, FooterLink
-from erclair_api.instance.themes import DEFAULT_THEME, THEMES, ThemeColors
+from erclair_api.instance.themes import DEFAULT_THEME, THEMES, ThemeColors, contrast, mail_colors
 from erclair_api.mail import emails
 
 LINK = "https://x.test/invite/t"
+OWN_COLOURS = ThemeColors("#1f4e68", "#f0d9a8", "#eef2f4")
 OWN = Brand(
     name="Studio Lumen",
     tagline="Vos souvenirs, tout de suite.",
@@ -87,7 +88,9 @@ def test_every_preset_passes_the_rules_for_white_text(theme):
 
 def test_custom_colours_dress_the_e_mails():
     own = Brand(theme="custom", colors=ThemeColors("#123456", "#fdebb0", "#f4f4f4"))
-    assert "background-color:#123456" in emails.invitation("en", "A", LINK, 7, brand=own)[2]
+    html = emails.invitation("en", "A", LINK, 7, brand=own)[2]
+    assert "background-color:#fdebb0" in html and "color:#123456" in html
+    assert 'bgcolor="#f4f4f4"' in html
     assert "color:#123456" in emails.verification_code("en", "A", "123456", 10, brand=own)[2]
 
 
@@ -134,9 +137,20 @@ def test_an_own_identity_replaces_erclair_in_every_message(locale):
 def test_the_built_in_message_carries_logo_colours_tagline_and_footer():
     _, _, html = emails.invitation("en", "A", LINK, 7, brand=OWN)
     assert 'src="https://x.test/api/public/instance/assets/logo?v=ab12"' in html
-    assert THEMES["lagoon"].button in html and "Vos souvenirs, tout de suite." in html
+    assert THEMES["lagoon"].accent in html and "Vos souvenirs, tout de suite." in html
     assert "© Lumen" in html and 'href="https://lumen.test/legal"' in html
     assert "mail-banner" not in html and emails.SOURCE_URL not in html
+
+
+@pytest.mark.parametrize(
+    "colours",
+    [*(mail_colors(theme, None) for theme in THEMES), mail_colors("custom", OWN_COLOURS)],
+)
+def test_every_theme_keeps_the_built_in_message_legible(colours):
+    assert contrast(colours.accent_text, colours.accent) >= 4.5
+    assert contrast(colours.ink, "#ffffff") >= 4.5 and contrast("#ffffff", colours.button) >= 4.5
+    for background in ("#ffffff", colours.page):
+        assert contrast(colours.muted, background) >= 4.5
 
 
 def test_the_signature_follows_its_switch_only():

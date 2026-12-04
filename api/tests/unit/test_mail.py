@@ -277,16 +277,23 @@ def test_logo_and_source_placeholders():
         )
 
 
-def test_built_in_message_ends_with_the_footer_linking_to_the_source():
-    _, _, html = emails.invitation("en", "A", "https://x.test/invite/t", 7, "")
+def test_under_the_built_in_banner_the_signature_is_written_not_drawn():
+    for banner in ("", "https://x.test/mail-banner-en.png"):
+        _, _, html = emails.invitation("en", "A", "https://x.test/invite/t", 7, "", banner)
+        assert f'<a href="{emails.SOURCE_URL}"' in html and ">erclair source code on GitHub</a>" in html
+        assert "mail-logo-wordmark" not in html
+
+
+def test_under_another_banner_the_signature_is_the_wordmark():
+    _, _, html = emails.invitation("en", "A", "https://x.test/invite/t", 7, "", "https://x.test/b.png")
     assert f'<a href="{emails.SOURCE_URL}"' in html and 'src="https://x.test/mail-logo-wordmark.png"' in html
 
 
 def test_built_in_message_follows_the_language():
     for locale, lang, heading in (
-        ("en", "en", "Your photos, from camera to gallery."),
-        ("fr", "fr", "Vos photos, du boîtier à la galerie."),
-        ("de", "en", "Your photos, from camera to gallery."),  # unknown language: English
+        ("en", "en", "Your place in the gallery is ready."),
+        ("fr", "fr", "Votre place est prête dans la galerie."),
+        ("de", "en", "Your place in the gallery is ready."),  # unknown language: English
     ):
         _, _, html = emails.invitation(locale, "A", "https://x.test/invite/t", 7)
         assert f'<html lang="{lang}"' in html and heading in html
