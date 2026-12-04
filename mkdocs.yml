@@ -1,4 +1,5 @@
 site_name: erclair
+site_url: https://docs.erclair.io/
 site_description: Shared in a flash. A better way to sync and share your photos, straight from your camera. Technical documentation.
 repo_url: https://github.com/wowane/erclair-app
 repo_name: wowane/erclair-app
