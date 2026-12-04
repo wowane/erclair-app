@@ -11,6 +11,8 @@ Prometheus Operator manifests, alert rules and two Grafana dashboards for the me
 
 Import both in Grafana (Dashboards → New → Import) and pick your Prometheus; each links to the other. If you imported the former "erclair · Overview", delete it.
 
+Both have a **Namespace** filter, filled from the `namespace` label of `erclair_build_info` (set by the `PodMonitor`): pick one when the same Prometheus scrapes several instances, and the choice follows you from one dashboard to the other. Keep a single instance selected to read its figures: on **All**, the default, they are mixed (library gauges show the largest instance, not the total). Without a `namespace` label, leave it on **All**.
+
 ```bash
 kubectl apply -f deploy/monitoring/podmonitor.yaml -f deploy/monitoring/prometheusrule.yaml
 ```
