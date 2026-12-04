@@ -1,6 +1,7 @@
 # release-please reads the conventional commits since the last release and keeps a release pull request up to date
 # (version and CHANGELOG.md). Merging that pull request is the release: tag vX.Y.Z and GitHub release, then the
-# release images. Config: release-please-config.json and .release-please-manifest.json.
+# release images, whose paths are then added to the release notes.
+# Config: release-please-config.json and .release-please-manifest.json.
 #
 # The release images are built here: a tag created with GITHUB_TOKEN triggers no workflow. For the same reason,
 # the checks of the release pull request wait for "Approve workflows to run".
@@ -39,3 +40,32 @@ jobs:
     with:
       tag: ${{ needs.release-please.outputs.tag_name }}
       ref: ${{ needs.release-please.outputs.sha }}
+
+  # After the images: the notes never announce a tag that cannot be pulled.
+  notes:
+    name: Image paths in release notes
+    needs: [release-please, images]
+    runs-on: ubuntu-slim
+    permissions:
+      contents: write
+    steps:
+      - name: Add the images to pull to the release notes
+        env:
+          TAG: ${{ needs.release-please.outputs.tag_name }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          notes="$RUNNER_TEMP/notes.md"
+          gh release view "$TAG" --json body --jq .body > "$notes"
+          # Safe to re-run: the section is added once.
+          if grep -qx '### Docker images' "$notes"; then
+            exit 0
+          fi
+          {
+            printf '\n### Docker images\n\n```bash\n'
+            for service in api worker web docs; do
+              echo "docker pull ghcr.io/${GH_REPO,,}/erclair-$service:$TAG"
+            done
+            printf '```\n'
+          } >> "$notes"
+          gh release edit "$TAG" --notes-file "$notes"
