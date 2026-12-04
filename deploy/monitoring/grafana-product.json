@@ -37,6 +37,27 @@
         "query": "prometheus",
         "current": {},
         "hide": 0
+      },
+      {
+        "name": "namespace",
+        "label": "Namespace",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${datasource}"
+        },
+        "definition": "label_values(erclair_build_info, namespace)",
+        "query": {
+          "query": "label_values(erclair_build_info, namespace)",
+          "refId": "namespace"
+        },
+        "includeAll": true,
+        "allValue": ".*",
+        "multi": false,
+        "current": {},
+        "refresh": 2,
+        "sort": 1,
+        "hide": 0
       }
     ]
   },
@@ -64,7 +85,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "max(sum by (instance) (erclair_users{role=\"photographer\",state=\"active\"}))",
+          "expr": "max(sum by (instance) (erclair_users{namespace=~\"$namespace\",role=\"photographer\",state=\"active\"}))",
           "legendFormat": "",
           "refId": "A"
         }
@@ -121,7 +142,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "max(sum by (instance) (erclair_photos))",
+          "expr": "max(sum by (instance) (erclair_photos{namespace=~\"$namespace\"}))",
           "legendFormat": "",
           "refId": "A"
         }
@@ -179,7 +200,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "max(sum by (instance) (erclair_photos_stored_bytes))",
+          "expr": "max(sum by (instance) (erclair_photos_stored_bytes{namespace=~\"$namespace\"}))",
           "legendFormat": "",
           "refId": "A"
         }
@@ -237,7 +258,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "max(erclair_albums)",
+          "expr": "max(erclair_albums{namespace=~\"$namespace\"})",
           "legendFormat": "",
           "refId": "A"
         }
@@ -294,7 +315,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "max(erclair_albums_shared)",
+          "expr": "max(erclair_albums_shared{namespace=~\"$namespace\"})",
           "legendFormat": "",
           "refId": "A"
         }
@@ -351,7 +372,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "max(erclair_sessions_active)",
+          "expr": "max(erclair_sessions_active{namespace=~\"$namespace\"})",
           "legendFormat": "",
           "refId": "A"
         }
@@ -421,7 +442,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "round(sum(increase(erclair_worker_files_total{outcome=\"stored\"}[$__range]))) or vector(0)",
+          "expr": "round(sum(increase(erclair_worker_files_total{namespace=~\"$namespace\",outcome=\"stored\"}[$__range]))) or vector(0)",
           "legendFormat": "",
           "refId": "A",
           "instant": true,
@@ -481,7 +502,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "round(sum(increase(erclair_worker_uploaded_bytes_total[$__range]))) or vector(0)",
+          "expr": "round(sum(increase(erclair_worker_uploaded_bytes_total{namespace=~\"$namespace\"}[$__range]))) or vector(0)",
           "legendFormat": "",
           "refId": "A",
           "instant": true,
@@ -541,7 +562,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "round(sum(increase(erclair_api_http_requests_total{method=\"GET\",route=\"/api/public/albums/<slug>\",status=~\"2..|3..\"}[$__range]))) or vector(0)",
+          "expr": "round(sum(increase(erclair_api_http_requests_total{namespace=~\"$namespace\",method=\"GET\",route=\"/api/public/albums/<slug>\",status=~\"2..|3..\"}[$__range]))) or vector(0)",
           "legendFormat": "",
           "refId": "A",
           "instant": true,
@@ -601,7 +622,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "round(sum(increase(erclair_api_http_requests_total{route=~\"/api/public/albums/<slug>/photos/<uuid:photo_id>/(file|original)\",status=~\"2..|3..\"}[$__range]))) or vector(0)",
+          "expr": "round(sum(increase(erclair_api_http_requests_total{namespace=~\"$namespace\",route=~\"/api/public/albums/<slug>/photos/<uuid:photo_id>/(file|original)\",status=~\"2..|3..\"}[$__range]))) or vector(0)",
           "legendFormat": "",
           "refId": "A",
           "instant": true,
@@ -661,7 +682,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "round(sum(increase(erclair_api_logins_total{result=\"success\"}[$__range]))) or vector(0)",
+          "expr": "round(sum(increase(erclair_api_logins_total{namespace=~\"$namespace\",result=\"success\"}[$__range]))) or vector(0)",
           "legendFormat": "",
           "refId": "A",
           "instant": true,
@@ -721,7 +742,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "round(sum(increase(erclair_api_audit_events_total{action=\"invitation.accepted\",outcome=\"success\"}[$__range]))) or vector(0)",
+          "expr": "round(sum(increase(erclair_api_audit_events_total{namespace=~\"$namespace\",action=\"invitation.accepted\",outcome=\"success\"}[$__range]))) or vector(0)",
           "legendFormat": "",
           "refId": "A",
           "instant": true,
@@ -794,7 +815,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "max by (state) (sum by (instance, state) (erclair_users{role=\"photographer\"}))",
+          "expr": "max by (state) (sum by (instance, state) (erclair_users{namespace=~\"$namespace\",role=\"photographer\"}))",
           "legendFormat": "{{state}}",
           "refId": "A"
         }
@@ -884,7 +905,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "max by (format) (sum by (instance, format) (erclair_photos))",
+          "expr": "max by (format) (sum by (instance, format) (erclair_photos{namespace=~\"$namespace\"}))",
           "legendFormat": "{{format}}",
           "refId": "A"
         }
@@ -974,7 +995,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "max by (format) (sum by (instance, format) (erclair_photos_stored_bytes))",
+          "expr": "max by (format) (sum by (instance, format) (erclair_photos_stored_bytes{namespace=~\"$namespace\"}))",
           "legendFormat": "{{format}}",
           "refId": "A"
         }
@@ -1077,7 +1098,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "round(sum (increase(erclair_worker_files_total{outcome=\"stored\"}[$__interval])))",
+          "expr": "round(sum (increase(erclair_worker_files_total{namespace=~\"$namespace\",outcome=\"stored\"}[$__interval])))",
           "legendFormat": "stored",
           "refId": "A"
         },
@@ -1086,7 +1107,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "round(sum (increase(erclair_worker_files_total{outcome=\"duplicate\"}[$__interval])))",
+          "expr": "round(sum (increase(erclair_worker_files_total{namespace=~\"$namespace\",outcome=\"duplicate\"}[$__interval])))",
           "legendFormat": "already there",
           "refId": "B"
         },
@@ -1095,7 +1116,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "round(sum (increase(erclair_worker_files_total{outcome=\"rejected\"}[$__interval])))",
+          "expr": "round(sum (increase(erclair_worker_files_total{namespace=~\"$namespace\",outcome=\"rejected\"}[$__interval])))",
           "legendFormat": "rejected",
           "refId": "C"
         }
@@ -1201,7 +1222,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "round(sum (increase(erclair_worker_uploaded_bytes_total[$__interval])))",
+          "expr": "round(sum (increase(erclair_worker_uploaded_bytes_total{namespace=~\"$namespace\"}[$__interval])))",
           "legendFormat": "received from cameras",
           "refId": "A"
         },
@@ -1210,7 +1231,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "round(sum (increase(erclair_worker_stored_bytes_total[$__interval])))",
+          "expr": "round(sum (increase(erclair_worker_stored_bytes_total{namespace=~\"$namespace\"}[$__interval])))",
           "legendFormat": "kept in the library",
           "refId": "B"
         }
@@ -1301,7 +1322,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "max_over_time(sum(sftpgo_active_connections)[1d:1m])",
+          "expr": "max_over_time(sum(sftpgo_active_connections{namespace=~\"$namespace\"})[1d:1m])",
           "legendFormat": "cameras",
           "refId": "A"
         }
@@ -1377,7 +1398,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "max(sum by (instance) (erclair_photos)) / max(sum by (instance) (erclair_users{role=\"photographer\",state=\"active\"}))",
+          "expr": "max(sum by (instance) (erclair_photos{namespace=~\"$namespace\"})) / max(sum by (instance) (erclair_users{namespace=~\"$namespace\",role=\"photographer\",state=\"active\"}))",
           "legendFormat": "",
           "refId": "A"
         }
@@ -1435,7 +1456,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "max(sum by (instance) (erclair_photos_stored_bytes)) / max(sum by (instance) (erclair_users{role=\"photographer\",state=\"active\"}))",
+          "expr": "max(sum by (instance) (erclair_photos_stored_bytes{namespace=~\"$namespace\"})) / max(sum by (instance) (erclair_users{namespace=~\"$namespace\",role=\"photographer\",state=\"active\"}))",
           "legendFormat": "",
           "refId": "A"
         }
@@ -1493,7 +1514,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "max(sum by (instance) (erclair_photos_stored_bytes)) / max(sum by (instance) (erclair_photos))",
+          "expr": "max(sum by (instance) (erclair_photos_stored_bytes{namespace=~\"$namespace\"})) / max(sum by (instance) (erclair_photos{namespace=~\"$namespace\"}))",
           "legendFormat": "",
           "refId": "A"
         }
@@ -1564,7 +1585,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "max(erclair_albums)",
+          "expr": "max(erclair_albums{namespace=~\"$namespace\"})",
           "legendFormat": "all",
           "refId": "A"
         },
@@ -1573,7 +1594,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "max(erclair_albums_shared)",
+          "expr": "max(erclair_albums_shared{namespace=~\"$namespace\"})",
           "legendFormat": "shared",
           "refId": "B"
         },
@@ -1582,7 +1603,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "max(erclair_albums_password_protected)",
+          "expr": "max(erclair_albums_password_protected{namespace=~\"$namespace\"})",
           "legendFormat": "with password",
           "refId": "C"
         }
@@ -1687,7 +1708,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "max(erclair_albums_shared) / max(erclair_albums)",
+          "expr": "max(erclair_albums_shared{namespace=~\"$namespace\"}) / max(erclair_albums{namespace=~\"$namespace\"})",
           "legendFormat": "",
           "refId": "A"
         }
@@ -1745,7 +1766,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "round(sum (increase(erclair_api_audit_events_total{action=\"album.shared\",outcome=\"success\"}[$__interval])))",
+          "expr": "round(sum (increase(erclair_api_audit_events_total{namespace=~\"$namespace\",action=\"album.shared\",outcome=\"success\"}[$__interval])))",
           "legendFormat": "shared",
           "refId": "A"
         },
@@ -1754,7 +1775,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "round(sum (increase(erclair_api_audit_events_total{action=\"album.unshared\",outcome=\"success\"}[$__interval])))",
+          "expr": "round(sum (increase(erclair_api_audit_events_total{namespace=~\"$namespace\",action=\"album.unshared\",outcome=\"success\"}[$__interval])))",
           "legendFormat": "unshared",
           "refId": "B"
         }
@@ -1845,7 +1866,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "round(sum (increase(erclair_api_http_requests_total{method=\"GET\",route=\"/api/public/albums/<slug>\",status=~\"2..|3..\"}[$__interval])))",
+          "expr": "round(sum (increase(erclair_api_http_requests_total{namespace=~\"$namespace\",method=\"GET\",route=\"/api/public/albums/<slug>\",status=~\"2..|3..\"}[$__interval])))",
           "legendFormat": "visits",
           "refId": "A"
         }
@@ -1921,7 +1942,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "round(sum (increase(erclair_api_http_requests_total{method=\"GET\",route=\"/api/public/albums/<slug>/photos/<uuid:photo_id>/file\",status=~\"2..|3..\"}[$__interval])))",
+          "expr": "round(sum (increase(erclair_api_http_requests_total{namespace=~\"$namespace\",method=\"GET\",route=\"/api/public/albums/<slug>/photos/<uuid:photo_id>/file\",status=~\"2..|3..\"}[$__interval])))",
           "legendFormat": "opened or downloaded",
           "refId": "A"
         },
@@ -1930,7 +1951,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "round(sum (increase(erclair_api_http_requests_total{method=\"GET\",route=\"/api/public/albums/<slug>/photos/<uuid:photo_id>/original\",status=~\"2..|3..\"}[$__interval])))",
+          "expr": "round(sum (increase(erclair_api_http_requests_total{namespace=~\"$namespace\",method=\"GET\",route=\"/api/public/albums/<slug>/photos/<uuid:photo_id>/original\",status=~\"2..|3..\"}[$__interval])))",
           "legendFormat": "saved from a phone",
           "refId": "B"
         }
@@ -2021,7 +2042,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "round(sum by (result) (increase(erclair_api_guest_unlocks_total[$__interval])))",
+          "expr": "round(sum by (result) (increase(erclair_api_guest_unlocks_total{namespace=~\"$namespace\"}[$__interval])))",
           "legendFormat": "{{result}}",
           "refId": "A"
         }
@@ -2140,7 +2161,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "clamp_min(round(sum(increase(erclair_api_logins_total{result=\"success\"}[$__interval])) - (sum(increase(erclair_api_mfa_attempts_total{result=\"success\"}[$__interval])) or vector(0))), 0)",
+          "expr": "clamp_min(round(sum(increase(erclair_api_logins_total{namespace=~\"$namespace\",result=\"success\"}[$__interval])) - (sum(increase(erclair_api_mfa_attempts_total{namespace=~\"$namespace\",result=\"success\"}[$__interval])) or vector(0))), 0)",
           "legendFormat": "without second factor",
           "refId": "A"
         },
@@ -2149,7 +2170,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "round(sum by (method) (increase(erclair_api_mfa_attempts_total{result=\"success\"}[$__interval])))",
+          "expr": "round(sum by (method) (increase(erclair_api_mfa_attempts_total{namespace=~\"$namespace\",result=\"success\"}[$__interval])))",
           "legendFormat": "with {{method}}",
           "refId": "B"
         }
@@ -2209,7 +2230,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "round(sum (increase(erclair_api_audit_events_total{action=\"invitation.created\",outcome=\"success\"}[$__interval])))",
+          "expr": "round(sum (increase(erclair_api_audit_events_total{namespace=~\"$namespace\",action=\"invitation.created\",outcome=\"success\"}[$__interval])))",
           "legendFormat": "invitations sent",
           "refId": "A"
         },
@@ -2218,7 +2239,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "round(sum (increase(erclair_api_audit_events_total{action=\"invitation.accepted\",outcome=\"success\"}[$__interval])))",
+          "expr": "round(sum (increase(erclair_api_audit_events_total{namespace=~\"$namespace\",action=\"invitation.accepted\",outcome=\"success\"}[$__interval])))",
           "legendFormat": "invitations accepted",
           "refId": "B"
         },
@@ -2227,7 +2248,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "round(sum (increase(erclair_api_audit_events_total{action=\"user.created\",outcome=\"success\"}[$__interval])))",
+          "expr": "round(sum (increase(erclair_api_audit_events_total{namespace=~\"$namespace\",action=\"user.created\",outcome=\"success\"}[$__interval])))",
           "legendFormat": "accounts created by an admin",
           "refId": "C"
         }
@@ -2333,7 +2354,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sort_desc(round(sum by (action) (increase(erclair_api_audit_events_total{outcome=\"success\",action!~\"(auth|mfa)[.].*\"}[$__range]))) > 0)",
+          "expr": "sort_desc(round(sum by (action) (increase(erclair_api_audit_events_total{namespace=~\"$namespace\",outcome=\"success\",action!~\"(auth|mfa)[.].*\"}[$__range]))) > 0)",
           "legendFormat": "{{action}}",
           "refId": "A",
           "instant": true,
@@ -2392,7 +2413,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "round(sum by (action) (increase(erclair_api_audit_events_total{outcome=\"success\",action=~\"mfa[.].*(enabled|added)\"}[$__range]))) > 0",
+          "expr": "round(sum by (action) (increase(erclair_api_audit_events_total{namespace=~\"$namespace\",outcome=\"success\",action=~\"mfa[.].*(enabled|added)\"}[$__range]))) > 0",
           "legendFormat": "{{action}}",
           "refId": "A",
           "instant": true,
