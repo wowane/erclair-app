@@ -9,6 +9,7 @@
 A better way to sync and share your photos, straight from your camera.<br/>
 Effortless, no app required, and self-hostable.
 
+[![CI](https://img.shields.io/github/actions/workflow/status/wowane/erclair-app/ci.yml?branch=main&label=CI)](https://github.com/wowane/erclair-app/actions/workflows/ci.yml?query=branch%3Amain)
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache--2.0-3E5A44)](LICENSE)
 
 [Website](https://erclair.io) · [Features](#-features) · [How it works](#-how-it-works) · [Run locally](#-run-locally) · [Documentation](docs/index.md) · [Contributing](#-contributing)
@@ -43,6 +44,9 @@ Whatever you shoot with:
 > [!IMPORTANT]
 > **erclair is not a backup.** Keep your card and your usual backup.
 
+> [!WARNING]
+> **erclair is not production ready yet.** Expect bugs and breaking changes. Think twice before exposing an instance to the Internet: you do so at your own risk.
+
 ## 📸 How it works
 
 <img src="docs/how-it-works.svg" alt="1. Set up FTP on the camera once. 2. A phone hotspot or any Wi-Fi connects the camera to the internet. 3. Every shot reaches your phone, tablet and computer, quickly. 4. Share the album with a QR code or a private link: guests see the photos as they're taken." />
@@ -57,6 +61,9 @@ Curious about the internals? See the [technical architecture](docs/architecture-
 ## 🚀 Run locally
 
 You only need Git, `make` and Docker with Compose.
+
+> [!CAUTION]
+> This setup is for local use only: it runs with default passwords and publishes its ports (database and storage included) on your machine's network interfaces. Never expose it publicly, and run it on a network you trust.
 
 ```bash
 git clone https://github.com/wowane/erclair-app.git && cd erclair-app
