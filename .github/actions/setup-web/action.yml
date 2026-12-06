@@ -12,7 +12,7 @@ runs:
       shell: bash
       env:
         # renovate: datasource=npm depName=corepack
-        COREPACK_VERSION: "0.36.0" # same as web/Dockerfile
+        COREPACK_VERSION: "0.37.0" # same as web/Dockerfile
       run: npm install -g "corepack@$COREPACK_VERSION" && corepack enable
     - name: Locate the pnpm store
       id: pnpm

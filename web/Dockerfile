@@ -1,7 +1,7 @@
 FROM node:26-alpine AS deps
 WORKDIR /app
 # renovate: datasource=npm depName=corepack
-ARG COREPACK_VERSION=0.36.0
+ARG COREPACK_VERSION=0.37.0
 RUN npm install -g corepack@${COREPACK_VERSION} && corepack enable
 COPY package.json pnpm-lock.yaml ./
 RUN pnpm install --frozen-lockfile
