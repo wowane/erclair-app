@@ -11,7 +11,7 @@ env:
   # renovate: datasource=pypi depName=ruff
   RUFF_VERSION: "0.17.6"
   # renovate: datasource=github-releases depName=hadolint/hadolint
-  HADOLINT_VERSION: "v2.15.1"
+  HADOLINT_VERSION: "v2.16.1"
 
 jobs:
   ruff:
