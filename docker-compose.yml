@@ -85,7 +85,7 @@ services:
         condition: service_healthy
 
   sftpgo:
-    image: drakkan/sftpgo:v2.7.6-alpine
+    image: drakkan/sftpgo:v2.8.0-alpine
     # The temporary folder of atomic uploads must exist.
     command: ["sh", "-c", "mkdir -p /srv/sftpgo/tmp && exec sftpgo serve"]
     environment:
