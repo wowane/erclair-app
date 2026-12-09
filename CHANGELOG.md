@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.2](https://github.com/wowane/erclair-app/compare/v0.2.1...v0.2.2) (2026-12-09)
+
+
+### Bug Fixes
+
+* **deps:** update dependency next to v16.5.1 ([#27](https://github.com/wowane/erclair-app/issues/27)) ([7e60659](https://github.com/wowane/erclair-app/commit/7e606599a70022dab30103f18241e96b2da3eab6))
+
 ## [0.2.1](https://github.com/wowane/erclair-app/compare/v0.2.0...v0.2.1) (2026-12-04)
 
 
