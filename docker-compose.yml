@@ -13,7 +13,7 @@ x-python-dev: &python-dev
 services:
   # --- Infra -----------------------------------------------------------------
   postgres:
-    image: postgres:19-alpine@sha256:5486f5ec5895b1865a92723024e364ed90d09f3def5380251a0523df50608baa
+    image: postgres:19-alpine@sha256:5ff02674c0b20dbb699e58729e56619dec69c9f3f691f303b629c0326f552c89
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-erclair}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-erclair}
@@ -29,7 +29,7 @@ services:
 
   # One-shot, idempotent: role + schema `sftpgo` (see scripts/postgres/init.sh)
   postgres-init:
-    image: postgres:19-alpine@sha256:5486f5ec5895b1865a92723024e364ed90d09f3def5380251a0523df50608baa
+    image: postgres:19-alpine@sha256:5ff02674c0b20dbb699e58729e56619dec69c9f3f691f303b629c0326f552c89
     environment:
       PGHOST: postgres
       PGUSER: ${POSTGRES_USER:-erclair}
