@@ -135,7 +135,7 @@ services:
   # In Administration > E-mail choose SMTP: server `localhost` (`mailpit` with `make docker`), port 1025,
   # encryption "None".
   mailpit:
-    image: axllent/mailpit:v1.34.1
+    image: axllent/mailpit:v1.35.0
     ports:
       - "8025:8025"   # web UI
       - "1025:1025"   # SMTP
