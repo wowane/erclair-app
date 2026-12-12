@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/wowane/erclair-app/compare/v0.2.2...v0.3.0) (2026-12-12)
+
+
+### Features
+
+* **albums:** download an album as a zip ([#41](https://github.com/wowane/erclair-app/issues/41)) ([503614a](https://github.com/wowane/erclair-app/commit/503614abe4171aff8705b495cedf64f3fc5c5470))
+
 ## [0.2.2](https://github.com/wowane/erclair-app/compare/v0.2.1...v0.2.2) (2026-12-09)
 
 
