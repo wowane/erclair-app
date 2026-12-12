@@ -80,6 +80,7 @@ ACTIONS = (
     "album.deleted",
     "album.shared",
     "album.unshared",
+    "album.downloaded",
     "share.unlock_failed",
     "photos.deleted",
     "photos.removed_from_album",

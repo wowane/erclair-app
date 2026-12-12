@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AlbumDownload } from "@/components/albums/AlbumDownload";
 import { AlbumActions } from "@/components/albums/AlbumForms";
 import { AlbumGallery } from "@/components/albums/AlbumGallery";
 import { SelectButton, SelectionProvider } from "@/components/photos/Selection";
@@ -52,6 +53,8 @@ async function AlbumDetail({ params }: { params: Promise<{ id: string }> }) {
               </div>
               <div className="row album-head-actions">
                 {album.count > 0 && <SelectButton />}
+                {/* The camera roll never stops changing: no .zip there (move photos to an album to take them home). */}
+                {!roll && album.count > 0 && <AlbumDownload albumId={id} live={receiving} />}
                 {roll ? (
                   <Link href="/space/imports" className="btn btn-ghost">
                     <Icon name="clock" />

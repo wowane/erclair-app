@@ -268,3 +268,35 @@ textarea.input { padding: 12px 14px; resize: vertical; min-height: 92px; line-he
 /* Move-to-album sheet: one full-width button per album. */
 .album-picker { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; max-height: 50dvh; overflow-y: auto; }
 .album-picker .btn { width: 100%; justify-content: flex-start; overflow-wrap: anywhere; text-align: left; }
+
+/* Album as .zip: the download sheet (album page and guest page). */
+dialog.archive-modal { max-height: calc(100dvh - 32px); overflow-y: auto; overscroll-behavior: contain; }
+.archive-list { list-style: none; margin: 4px 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.archive-row {
+  display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 12px; align-items: center;
+  padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface);
+}
+.archive-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--pill-bg); color: var(--brand); }
+.archive-icon svg { width: 22px; height: 22px; }
+.archive-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.archive-state { color: var(--muted); }
+.archive-row[data-state="ready"] .archive-state { color: var(--brand); }
+.archive-row[data-state="failed"] .archive-state { color: var(--danger); }
+.archive-meter { display: block; height: 4px; margin-top: 6px; border-radius: 2px; background: var(--bg-soft); overflow: hidden; }
+.archive-meter > span { display: block; height: 100%; border-radius: inherit; background: var(--brand); transition: width 0.4s ease; }
+.archive-meter > .is-indeterminate { width: 30% !important; animation: archive-slide 1.4s ease-in-out infinite; }
+@keyframes archive-slide { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
+/* Phones: the button goes under the text, full width: easy to reach with a thumb. */
+@media (max-width: 479px) {
+  .archive-row { grid-template-columns: 40px minmax(0, 1fr); }
+  .archive-action { grid-column: 1 / -1; width: 100%; min-height: 44px; }
+}
+/* Guest page: "Download all" is a chip over the cover photo. */
+.guest-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.btn.guest-download {
+  background: var(--glass-night); color: var(--dark-ink); border-color: transparent;
+  -webkit-backdrop-filter: var(--glass-blur-dark); backdrop-filter: var(--glass-blur-dark);
+  box-shadow: var(--glass-chip-rim), var(--glass-lift-dark);
+}
+.btn.guest-download:hover { background: var(--glass-night-strong); }
+

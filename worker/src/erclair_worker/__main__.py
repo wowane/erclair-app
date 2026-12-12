@@ -2,11 +2,13 @@
 
 import logging
 import signal
+import threading
 
 import boto3
 import psycopg
 from botocore.config import Config as BotoConfig
 
+from .archives.archiver import Archiver
 from .ingest import Worker
 from .ingest_area import IngestArea
 from .observability import metrics
@@ -39,14 +41,27 @@ def main() -> None:
         psycopg.connect(settings.database_url, autocommit=True),
     )
 
+    # Album archives are built beside ingest (own connection and client): a long build never delays new photos.
+    archiver = Archiver(
+        settings,
+        s3_client(settings),
+        lambda: psycopg.connect(settings.database_url, autocommit=True),
+        worker.camera_tz,
+    )
+    builder = threading.Thread(target=archiver.run, name="archives", daemon=True)
+
     def stop(*_):
         worker.running = False
+        archiver.running = False
 
     signal.signal(signal.SIGTERM, stop)
     signal.signal(signal.SIGINT, stop)
+    builder.start()
     try:
         worker.run()
     finally:
+        archiver.running = False
+        builder.join(timeout=30)  # an archive cut short goes back to `pending`
         worker.unregister()
         worker.db.close()
 

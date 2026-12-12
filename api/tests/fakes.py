@@ -11,6 +11,7 @@ from urllib.parse import quote
 
 from erclair_api.config import Config
 from erclair_api.integrations.sftpgo import PERMISSIONS, SFTPGoError
+from erclair_api.integrations.storage import attachment
 
 
 def make_config(**overrides) -> Config:
@@ -149,6 +150,9 @@ class FakeStorage:
     def delete_library(self, user_id: str) -> int:
         return self._delete_prefix(f"library/{user_id}/")
 
+    def delete_album_archives(self, user_id: str, album_id: str) -> int:
+        return self._delete_prefix(f"library/{user_id}/archives/{album_id}/")
+
     def _delete_prefix(self, prefix: str) -> int:
         self.deleted_prefixes.append(prefix)
         doomed = [k for k in self.objects if k.startswith(prefix)]
@@ -168,7 +172,7 @@ class FakeStorage:
         return iter([b"\xff\xd8\xff\xe0original"]), 12, "image/jpeg"
 
     def signed_url(self, key: str, filename: str, inline: bool, expires: int = 300) -> str:
-        disposition = "inline" if inline else f'attachment; filename="{filename}"'
+        disposition = "inline" if inline else attachment(filename)
         return f"{self.PUBLIC}/{key}?disposition={quote(disposition)}&expires={expires}"
 
 

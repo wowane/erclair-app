@@ -58,7 +58,26 @@ SCAN_DURATION = Histogram(
 )
 ERRORS = Counter(
     "erclair_worker_errors", "Failures that did not stop the worker.", ["kind"]
-)  # consume|list|database|loop
+)  # consume|list|database|loop|archive
+ARCHIVES = Counter(
+    "erclair_worker_archives",
+    "Album archives (.zip) handled, by kind (jpeg|raw|guest) and result "
+    "(built|reused|failed|discarded|stopped).",
+    ["kind", "result"],
+)
+ARCHIVE_DURATION = Histogram(
+    "erclair_worker_archive_duration_seconds",
+    "Time to build (or reuse) one album archive.",
+    ["kind"],
+    buckets=SLOW,
+)
+ARCHIVE_BYTES = Counter(
+    "erclair_worker_archive_bytes", "Bytes of album archives written to the library.", ["kind"]
+)
+ARCHIVES_EXPIRED = Counter(
+    "erclair_worker_archives_expired",
+    "Album archives deleted after WORKER_ARCHIVE_RETENTION_DAYS without download.",
+)
 DB_RECONNECTS = Counter("erclair_worker_db_reconnects", "Database reconnections after a lost connection.")
 LAST_PASS = Gauge(
     "erclair_worker_last_pass_timestamp_seconds", "Unix time of the last completed pass (0 = none yet)."

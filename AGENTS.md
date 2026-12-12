@@ -7,7 +7,7 @@ Rules for AI agents (and humans) working on this repository. Read it before chan
 erclair gives a camera what a phone already has: every shot goes to the cloud as it is taken. Photographers set up their camera's FTP upload **once**; a worker validates and stores every photo (JPEG and RAW, any brand), and the web app shows it quickly on their phone, tablet or computer. Albums can be shared with guests through a QR code. Three jobs drive every feature: **see**, **share**, **take home**.
 
 - Slogan: **Shared in a flash.** / **Partagé en un éclair.** Pitch: **A better way to sync and share your photos, straight from your camera. Effortless, no app required, and self-hostable.** / **Une meilleure façon de synchroniser et partager vos photos, directement depuis votre boîtier. Sans effort, pas d'application requise, et auto-hébergeable.** Three steps: set up, connect, shoot.
-- Highlighted features, as on the public site https://erclair.io: live, password-protected albums, full-size JPEG and RAW, several photographers per instance, encrypted transfers (FTPS), your own identity; coming soon: album as .zip. erclair is not a backup.
+- Highlighted features, as on the public site https://erclair.io: live, password-protected albums, full-size JPEG and RAW, several photographers per instance, encrypted transfers (FTPS), your own identity, album as .zip. erclair is not a backup.
 - README, docs, app copy and the site tell the same story. A feature's status follows what the repository ships; report any gap with the site. The repository says "quickly", never a delay in seconds.
 - Any camera with FTP transfer is a target (Sony, Canon, Nikon, Fujifilm…): never write brand-specific code paths.
 
@@ -28,7 +28,7 @@ scripts/  infrastructure helpers (postgres/, seaweedfs/), fake camera, sample ph
 
 Where code goes (keep files short: split a module or component past ~300 lines, by responsibility):
 - `api/src/erclair_api/`: `routes/` is the HTTP layer only (blueprints, `schemas.py`, parse, call, audit, answer); business logic lives in one package per domain (`auth/`, `accounts/`, `library/`, `instance/`, `mail/`) or technical concern (`db/`, `security/` with no Flask nor DB, `integrations/`, `observability/`). Domains never import `routes/`. A package that exposes a public API re-exports it from its `__init__.py` (`auth/mfa`).
-- `worker/src/erclair_worker/`: `ingest.py` (the loop), `ingest_area.py` (SFTPGo HTTP client), `media/` (pure functions of the bytes), `observability/`, `settings.py`.
+- `worker/src/erclair_worker/`: `ingest.py` (the loop), `ingest_area.py` (SFTPGo HTTP client), `media/` (pure functions of the bytes), `archives/` (album .zip builder, own thread), `observability/`, `settings.py`.
 - `web/src/`: `app/` holds routes, with components used by one route next to it (several: a private `_folder`); shared components go in `components/<area>/` (`ui/` for building blocks, `shell/`, `brand/`, `photos/`, `albums/`, `space/`, `imports/`, `admin/`); `lib/api/` talks to the API, the rest of `lib/` is pure, tested helpers. Import with `@/`, no barrel files.
 - Tests mirror what they test: `api/tests/unit|integration/test_<module>.py`, `worker/tests/test_<module>.py`, `*.test.ts` next to the file.
 
@@ -36,7 +36,7 @@ Where code goes (keep files short: split a module or component past ~300 lines, 
 
 **Boundaries**
 - The browser reaches Flask through Next's `/api/*` rewrite; server components call it directly with the forwarded cookie. No CORS, first-party cookie.
-- The API owns the schema. The worker uses plain SQL: it reads `users`, writes `photos`, `import_events`, `worker_instances`.
+- The API owns the schema. The worker uses plain SQL: it reads `users`, writes `photos`, `import_events`, `worker_instances`, and builds the `album_archives` the API asks for.
 - Per-photographer settings (import presets…) are decided in the API; the worker only reads their values on `users`.
 - Instance settings (language, camera time zone, public URL, e-mail) live in `instance_settings`, changed from the admin space (`api/…/instance/settings.py`). Resolution order everywhere: environment variable when set (the admin sees it locked), else the saved value, else the default. An empty variable is unset. The API must see these variables too (it reports the lock); the worker reads the table in plain SQL. Secret settings (SMTP password, mail API key) are encrypted with a key derived from `SECRET_KEY` and never returned: the API only says whether they are set.
 - S3 only through the standard S3 API (boto3, path-style): SeaweedFS locally, any provider in production. Never MinIO.
@@ -73,7 +73,12 @@ library bucket
   library/<user_id>/originals/<sha[:2]>/<sha256>.<ext>  sha256 of the uploaded file
   library/<user_id>/thumbs/<sha[:2]>/<sha256>.jpg       800 px, no metadata
   library/<user_id>/web/<sha[:2]>/<sha256>.jpg          1600 px, no metadata
+  library/<user_id>/archives/<album_id>/<fingerprint>.zip  album as .zip, built by the worker
 ```
+
+**Album archives** (`library/archives.py`, worker `archives/`)
+- An archive is a cache, never data: requested by the API (live album stopped, or on demand), built by the worker in its own thread (never blocking ingest), deleted after `WORKER_ARCHIVE_RETENTION_DAYS` without download, built again on request.
+- Its content (sorted `<sha256>:<source>` lines) and fingerprint are computed alike by the API and the worker (shared test vector). A stale archive is never served. The camera roll has none; guests' archives never hold a RAW (its web size instead).
 
 **Configuration and observability**
 - One configuration file per app: `api/.env`, `worker/.env`, `web/.env` (created by `make setup` from the `.env.example` next to each), and every variable carries its app's prefix: `API_`, `WORKER_`, `WEB_`. The infrastructure (Postgres, SeaweedFS, SFTPGo) has no file: `docker-compose.yml` carries its development values (override from the shell, e.g. `FTP_PASSIVE_IP`). A value two apps need is written in both files (`API_LOCALE` + `WEB_LOCALE`, `API_CAMERA_TIMEZONE` + `WORKER_CAMERA_TIMEZONE`, `API_SFTPGO_SERVICE_USER` / `_PASSWORD` + `WORKER_SFTPGO_USER` / `_PASSWORD`). Only image-level variables (`APP_VERSION`, `PROMETHEUS_MULTIPROC_DIR`, `NODE_ENV`) and third-party ones (`SFTPGO_*`, `POSTGRES_*`, `OTEL_*` beyond the endpoint) keep their names.

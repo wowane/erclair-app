@@ -98,6 +98,9 @@ class FakeS3:
     def __init__(self):
         self.objects: dict[str, bytes] = {}
         self.content_types: dict[str, str | None] = {}
+        # Multipart uploads (album archives): parts kept until completed, dropped when aborted.
+        self.uploads: dict[str, tuple[str, dict[int, bytes]]] = {}
+        self.aborted: list[str] = []
 
     @staticmethod
     def check(bucket: str, key: str) -> None:
@@ -107,7 +110,7 @@ class FakeS3:
         self.check(Bucket, Key)
         if Key not in self.objects:
             raise NoSuchKey(Key)
-        return {"Body": Body(self.objects[Key])}
+        return {"Body": Body(self.objects[Key]), "ContentLength": len(self.objects[Key])}
 
     def put_object(self, Bucket, Key, Body, ContentType=None):
         self.check(Bucket, Key)
@@ -117,6 +120,33 @@ class FakeS3:
     def delete_object(self, Bucket, Key):
         self.check(Bucket, Key)
         del self.objects[Key]
+
+    def create_multipart_upload(self, Bucket, Key, ContentType=None):
+        self.check(Bucket, Key)
+        upload_id = f"upload-{len(self.uploads) + len(self.aborted) + 1}"
+        self.uploads[upload_id] = (Key, {})
+        self.content_types[Key] = ContentType
+        return {"UploadId": upload_id}
+
+    def upload_part(self, Bucket, Key, UploadId, PartNumber, Body):
+        self.check(Bucket, Key)
+        assert self.uploads[UploadId][0] == Key
+        self.uploads[UploadId][1][PartNumber] = Body
+        return {"ETag": f'"{UploadId}-{PartNumber}"'}
+
+    def complete_multipart_upload(self, Bucket, Key, UploadId, MultipartUpload):
+        self.check(Bucket, Key)
+        key, parts = self.uploads.pop(UploadId)
+        numbers = [p["PartNumber"] for p in MultipartUpload["Parts"]]
+        assert key == Key and numbers == sorted(parts) == list(range(1, len(parts) + 1))
+        for number, body in parts.items():  # S3: every part but the last is at least 5 MiB
+            assert number == len(parts) or len(body) >= 5 * 1024 * 1024
+        self.objects[Key] = b"".join(parts[n] for n in numbers)
+
+    def abort_multipart_upload(self, Bucket, Key, UploadId):
+        self.check(Bucket, Key)
+        self.uploads.pop(UploadId)
+        self.aborted.append(Key)
 
     def keys(self, prefix: str) -> list[str]:
         return sorted(k for k in self.objects if k.startswith(prefix))

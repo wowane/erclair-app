@@ -180,6 +180,7 @@ export const admin: Pick<Messages, "admin" | "newUser" | "userPage" | "audit" | 
         "photos.deleted": "Photos deleted",
         "photos.removed_from_album": "Photos removed from an album",
         "photos.added_to_album": "Photos moved to an album",
+        "album.downloaded": "Album downloaded (.zip)",
       },
     },
     system: {
@@ -205,6 +206,7 @@ export const admin: Pick<Messages, "admin" | "newUser" | "userPage" | "audit" | 
         ftp: "FTP server",
         storage: "S3 storage",
         ingest: "Processing",
+        archives: ".zip archives",
         observability: "Metrics and traces",
         mail: "E-mail",
       },

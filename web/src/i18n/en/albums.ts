@@ -1,7 +1,7 @@
 import type { Messages } from "../fr";
 
 /** Albums, sharing them, the photographer's links and the guest page. */
-export const albums: Pick<Messages, "albums" | "share" | "links" | "guest"> = {
+export const albums: Pick<Messages, "albums" | "share" | "links" | "archive" | "guest"> = {
   albums: {
     title: "Albums",
     lede: "Make an album live: every photo received over FTP goes straight into it.",
@@ -104,6 +104,33 @@ export const albums: Pick<Messages, "albums" | "share" | "links" | "guest"> = {
       youtube: "youtube.com/@your-studio",
       linkedin: "linkedin.com/in/you",
     },
+  },
+  archive: {
+    button: "Download",
+    guestButton: "Download all",
+    title: "Download the album",
+    guestTitle: "Download the photos",
+    lede: "One .zip file per format, with the original files.",
+    guestLede: "Every photo in one .zip file, full size. RAW photos are included as JPEG.",
+    close: "Close",
+    kinds: { jpeg: "JPEG", raw: "RAW", guest: "All photos" },
+    approx: (size: string) => `about ${size}`,
+    download: "Download",
+    prepare: "Prepare the zip",
+    update: "Update",
+    retry: "Try again",
+    preparing: "Preparing…",
+    progress: (percent: number) => `Preparing… ${percent}%`,
+    readyAt: (when: string) => `Ready · prepared ${when}`,
+    stale: "Photos changed since it was prepared: update it.",
+    failed: "Preparing it failed.",
+    prepareHint: "Preparing takes a few minutes. You can close this window: the zip will be ready when you come back.",
+    guestPrepareHint:
+      "Preparing takes a few minutes. Keep this page open: the download is offered as soon as the zip is ready.",
+    liveHint: "The album is live: its zips are prepared automatically when the live stops.",
+    guestLive: "Available once the event is over.",
+    retention: "A zip nobody downloads any more is deleted after a few days; it is simply prepared again.",
+    empty: "No photo to download yet.",
   },
   guest: {
     by: (name: string) => `Photos by ${name}`,

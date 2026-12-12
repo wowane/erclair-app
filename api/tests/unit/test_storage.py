@@ -7,7 +7,7 @@ import pytest
 from botocore.stub import Stubber
 from fakes import make_config
 
-from erclair_api.integrations.storage import HEALTH_TTL, Storage
+from erclair_api.integrations.storage import HEALTH_TTL, Storage, attachment
 
 LIBRARY = "erclair-library"
 
@@ -128,6 +128,43 @@ def test_signed_url_uses_the_public_endpoint_and_expires():
         == "http://s3.test/erclair-library/library/u/originals/ab/abc.jpg"
     )
     assert query["X-Amz-Expires"] == ["300"]
-    assert query["response-content-disposition"] == ['attachment; filename="DSC1.JPG"']
+    assert query["response-content-disposition"] == [
+        "attachment; filename=\"DSC1.JPG\"; filename*=UTF-8''DSC1.JPG"
+    ]
     inline = parse_qs(urlsplit(storage.signed_url("k", "DSC1.JPG", inline=True)).query)
     assert inline["response-content-disposition"] == ["inline"]
+
+
+@pytest.mark.parametrize(
+    ("name", "header"),
+    [
+        ("DSC1.JPG", "attachment; filename=\"DSC1.JPG\"; filename*=UTF-8''DSC1.JPG"),
+        (
+            "Mariage Léa & Tom - JPEG.zip",
+            'attachment; filename="Mariage Lea & Tom - JPEG.zip"; '
+            "filename*=UTF-8''Mariage%20L%C3%A9a%20%26%20Tom%20-%20JPEG.zip",
+        ),
+        (
+            'Say "cheese"\r\n.zip',
+            "attachment; filename=\"Say cheese.zip\"; filename*=UTF-8''Say%20%22cheese%22.zip",
+        ),
+        ("📷.zip", "attachment; filename=\".zip\"; filename*=UTF-8''%F0%9F%93%B7.zip"),
+        ("🎉", "attachment; filename=\"download\"; filename*=UTF-8''%F0%9F%8E%89"),
+    ],
+)
+def test_attachment_names_keep_accents_and_never_break_the_header(name, header):
+    assert attachment(name) == header
+
+
+def test_album_archives_are_deleted_by_prefix(storage):
+    storage.stub.add_response(
+        "list_objects_v2",
+        {"Contents": [obj("library/u/archives/a/f.zip")], "IsTruncated": False},
+        {"Bucket": LIBRARY, "Prefix": "library/u/archives/a/"},
+    )
+    storage.stub.add_response(
+        "delete_objects",
+        {},
+        {"Bucket": LIBRARY, "Delete": {"Objects": [{"Key": "library/u/archives/a/f.zip"}], "Quiet": True}},
+    )
+    assert storage.delete_album_archives("u", "a") == 1

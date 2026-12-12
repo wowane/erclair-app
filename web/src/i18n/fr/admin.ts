@@ -178,6 +178,7 @@ export const admin = {
       "photos.deleted": "Photos supprimées",
       "photos.removed_from_album": "Photos retirées d'un album",
       "photos.added_to_album": "Photos déplacées vers un album",
+      "album.downloaded": "Album téléchargé (.zip)",
     },
   },
   system: {
@@ -203,6 +204,7 @@ export const admin = {
       ftp: "Serveur FTP",
       storage: "Stockage S3",
       ingest: "Traitement",
+      archives: "Archives .zip",
       observability: "Métriques et traces",
       mail: "E-mail",
     } as Record<string, string>,

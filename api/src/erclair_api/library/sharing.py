@@ -30,6 +30,7 @@ from ..observability import metrics
 from ..security.passwords import DUMMY_HASH, hash_password, verify_password
 from ..serializers import camera_label
 from ..services import storage
+from . import archives
 from .albums import PAGE_MAX, album_or_404, photo_page, share_view
 
 SLUG_RE = re.compile(r"^[a-z0-9](?:[a-z0-9-]{1,58}[a-z0-9])$")
@@ -262,3 +263,28 @@ def public_photo(slug: str, photo_id: uuid.UUID) -> Photo:
     if photo is None:
         raise ApiError(404, "not_found", "Photo not found.")
     return photo
+
+
+# -- the guests' archive (see archives.py): only once the album is unlocked --------------
+
+
+def public_archive(slug: str) -> dict:
+    with session_scope() as db:
+        return {"archive": archives.guest_archive(db, _unlocked_album(db, slug))}
+
+
+def request_public_archive(slug: str) -> dict:
+    """Ask for the guests' archive: does nothing while it is up to date or on its way. Not while the album is live
+    (every new photo would make it stale): it is prepared when the live stops."""
+    with session_scope() as db:
+        album = _unlocked_album(db, slug)
+        if db.get_one(User, album.user_id).live_album_id == album.id:
+            raise ApiError(
+                409, "album_live", "This album is live: its archive is prepared when the event ends."
+            )
+        return {"archive": archives.request_guest_archive(db, album)}
+
+
+def public_archive_download(slug: str) -> tuple[str, str]:
+    with session_scope() as db:
+        return archives.guest_download(db, _unlocked_album(db, slug))

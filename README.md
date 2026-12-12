@@ -101,6 +101,7 @@ Prometheus metrics on every service, optional OpenTelemetry traces, plus ready-m
 | **Live albums** | New shots appear on your screens and your guests', with no app and no account for them |
 | **Protected sharing** | A QR code or a readable link, with an optional password |
 | **Full size** | Download JPEG and RAW originals; guests get the JPEG, never the RAW |
+| **Album as .zip** | One click for every JPEG or every RAW of an album, prepared when the live stops; guests get theirs too |
 | **Imports made easy** | Optional JPEG resizing on arrival, no duplicates, a journal of every session |
 | **Multi-photographer** | One instance, an isolated space and an FTP account for each |
 | **Encrypted transfers** | FTPS, if your camera offers it and your server has a certificate ([setup](docs/services/sftpgo.md#ftps)) |

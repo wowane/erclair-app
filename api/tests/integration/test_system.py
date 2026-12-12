@@ -31,7 +31,7 @@ def test_api_section(admin, monkeypatch):
     api = r.json["api"]
     assert api["version"] == "main-70a31bb"
     entries = {e["name"]: e for e in api["config"]}
-    assert entries["Alembic"]["value"] == "0001"
+    assert entries["Alembic"]["value"] == "0002"
     assert entries["API_SFTPGO_DATA_DIR"]["value"] == "/srv/sftpgo/erclair"
     assert entries["API_SFTPGO_SERVICE_PASSWORD"]["value"] is None
     assert entries["API_S3_LIBRARY_BUCKET"]["value"] == "erclair-library"
