@@ -75,6 +75,7 @@ TABLES = (
     "worker_instances",
     "sessions",
     "import_events",
+    "album_archives",
     "photos",
     "albums",
     "users",

@@ -89,7 +89,11 @@ Under gunicorn the master serves the merged view of its workers (Prometheus mult
 | `erclair_worker_ingest_oldest_pending_age_seconds` | gauge | Age of the oldest of them (0 when empty) |
 | `erclair_worker_scan_duration_seconds` | histogram | One pass over the ingest area |
 | `erclair_worker_last_pass_timestamp_seconds` | gauge | Unix time of the last completed pass: alert when it stops moving |
-| `erclair_worker_errors_total{kind}` | counter | Survived failures: `consume`, `list` (one account's folder), `database`, `loop` |
+| `erclair_worker_errors_total{kind}` | counter | Survived failures: `consume`, `list` (one account's folder), `database`, `loop`, `archive` |
+| `erclair_worker_archives_total{kind,result}` | counter | Album archives (`jpeg`, `raw`, `guest`): `built`, `reused` (same content as another archive), `failed`, `discarded` (album deleted meanwhile), `stopped` (shutdown) |
+| `erclair_worker_archive_duration_seconds{kind}` | histogram | Time to build one album archive |
+| `erclair_worker_archive_bytes_total{kind}` | counter | Bytes of album archives written to the library |
+| `erclair_worker_archives_expired_total` | counter | Album archives deleted after `WORKER_ARCHIVE_RETENTION_DAYS` without download |
 | `erclair_worker_db_reconnects_total` | counter | Database reconnections |
 | `erclair_worker_backfill_photos_total` | counter | Photos derived by the backfill (left `processing` by a crash) |
 | `erclair_worker_exiftool_available` | gauge | 1 when exiftool is installed (without it: no RAW preview, no camera metadata) |

@@ -15,6 +15,7 @@ erDiagram
     users ||--o{ photos : owns
     users ||--o{ import_events : sent
     albums |o--o{ photos : contains
+    albums ||--o{ album_archives : "downloaded as"
     photos |o--o{ import_events : "became"
     users ||--o{ sessions : has
     users ||--o{ webauthn_credentials : has
@@ -30,6 +31,7 @@ erDiagram
 | `sessions` | Open web sessions (hash of the cookie token) |
 | `albums` | Albums, with their share link and password hash |
 | `photos` | One row per stored photo: files, status, shot details |
+| `album_archives` | An album as .zip, one per album and kind (JPEG, RAW, guests): requested, being built, ready or failed |
 | `import_events` | One row per file received: stored, duplicate or rejected |
 | `invitations`, `password_resets` | Single-use links (token hashes) |
 | `webauthn_credentials`, `recovery_codes`, `mfa_challenges` | Second factors and sign-ins in progress |
@@ -54,6 +56,7 @@ The API reads and writes everything except what the worker produces. The worker,
 | `photos` | insert, read, update |
 | `import_events` | insert |
 | `worker_instances` | insert, update, delete |
+| `album_archives` | read, update, delete (the API inserts the requests) |
 
 ## Migrations
 

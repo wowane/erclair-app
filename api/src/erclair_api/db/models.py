@@ -1,5 +1,5 @@
 """Database schema. The API owns migrations (alembic); the worker reads `users` and writes `photos`,
-`import_events` and `worker_instances`, and reads `instance_settings`."""
+`import_events` and `worker_instances`, reads `instance_settings`, and builds `album_archives`."""
 
 import enum
 import uuid
@@ -51,6 +51,19 @@ class PhotoStatus(enum.StrEnum):
     processing = "processing"  # original stored, metadata and derivatives not built yet
     ready = "ready"
     failed = "failed"  # metadata kept when readable, but no preview could be built
+
+
+class ArchiveKind(enum.StrEnum):
+    jpeg = "jpeg"  # the album's JPEG originals, for the photographer
+    raw = "raw"  # the album's RAW originals, for the photographer
+    guest = "guest"  # what guests may take: JPEG originals, the web size of RAW-only shots
+
+
+class ArchiveStatus(enum.StrEnum):
+    pending = "pending"  # asked for, waiting for the worker (and for `not_before`)
+    building = "building"
+    ready = "ready"
+    failed = "failed"
 
 
 class User(Base):
@@ -175,6 +188,38 @@ class Photo(Base):
     def stem(self) -> str:
         """The uploaded file's name without its extension."""
         return self.original_name.rsplit(".", 1)[0]
+
+
+class AlbumArchive(Base):
+    """An album as a .zip, one per album and kind (see library/archives.py).
+
+    The API asks for it (`pending`), the worker builds it into the library bucket, content-addressed by
+    `fingerprint`, and deletes it once unused for `WORKER_ARCHIVE_RETENTION_DAYS`: a cache, never data.
+    """
+
+    __tablename__ = "album_archives"
+    __table_args__ = (UniqueConstraint("album_id", "kind", name="album_archives_album_kind_key"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    album_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("albums.id", ondelete="CASCADE"))
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    kind: Mapped[ArchiveKind] = mapped_column(Enum(ArchiveKind, name="archive_kind"))
+    status: Mapped[ArchiveStatus] = mapped_column(
+        Enum(ArchiveStatus, name="archive_status"), server_default=ArchiveStatus.pending.value
+    )
+    # Not built before: photos still on their way when a live album stops.
+    not_before: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    # What the last build holds (sha256 of its content lines) and where it is; kept while a new one is built.
+    fingerprint: Mapped[str | None] = mapped_column(String(64))
+    s3_key: Mapped[str | None] = mapped_column(Text)
+    size_bytes: Mapped[int | None] = mapped_column(BigInteger)
+    # Files in the archive, and how many the build in progress has written.
+    file_count: Mapped[int | None] = mapped_column(Integer)
+    done_files: Mapped[int] = mapped_column(Integer, default=0, server_default=text("0"))
+    built_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Last download: the retention counts from it (else from `built_at`).
+    downloaded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
 class ImportEvent(Base):

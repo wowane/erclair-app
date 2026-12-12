@@ -6,6 +6,7 @@ which is simply the photos whose `album_id` is NULL. Deleting an album never del
 they go back to the camera roll (FK ON DELETE SET NULL).
 """
 
+import logging
 import uuid
 from datetime import datetime
 
@@ -16,6 +17,10 @@ from ..db import pagination, session_scope
 from ..db.models import Album, Photo, User
 from ..errors import ApiError
 from ..serializers import serialize_photo
+from ..services import storage
+from . import archives
+
+log = logging.getLogger(__name__)
 
 ROLL = "roll"
 PAGE_MAX = 200
@@ -172,7 +177,10 @@ def create_album(user: User, name: str, live: bool) -> dict:
         db.add(album)
         db.flush()
         if live:
-            db.get_one(User, user.id).live_album_id = album.id
+            me = db.get_one(User, user.id)
+            previous, me.live_album_id = me.live_album_id, album.id
+            if previous is not None:  # the album live until now stops: its archives get prepared
+                archives.after_live(db, user, previous)
         db.flush()
         db.refresh(album)
         return _serialize(album, album.id if live else _live_album_id(db, user), None)
@@ -187,16 +195,27 @@ def rename_album(user: User, album_id: uuid.UUID, name: str) -> dict:
 
 
 def delete_album(user: User, album_id: uuid.UUID) -> None:
+    """Delete the album (its photos go back to the camera roll) and its archives."""
     with session_scope() as db:
         db.delete(album_or_404(db, user, album_id))
+    try:
+        storage().delete_album_archives(str(user.id), str(album_id))
+    except Exception:
+        log.exception("album %s deleted, but its archives could not be removed", album_id)
 
 
 def set_live_album(user: User, album_id: uuid.UUID | None) -> dict:
-    """Start (album id) or stop (None) the live album; new photos go to the camera roll when stopped."""
+    """Start (album id) or stop (None) the live album; new photos go to the camera roll when stopped.
+
+    The album that stops being live (stopped, or replaced by another) gets its archives prepared."""
     with session_scope() as db:
         if album_id is not None:
             album_or_404(db, user, album_id)
-        db.get_one(User, user.id).live_album_id = album_id
+        me = db.get_one(User, user.id)
+        previous = me.live_album_id
+        me.live_album_id = album_id
+        if previous is not None and previous != album_id:
+            archives.after_live(db, user, previous)
         return {"live_album_id": str(album_id) if album_id else None}
 
 

@@ -8,8 +8,11 @@ checks that it reaches it and may list its objects (`check`).
 """
 
 import logging
+import re
 import threading
 import time
+import unicodedata
+from urllib.parse import quote
 
 import boto3
 from botocore.config import Config as BotoConfig
@@ -21,6 +24,20 @@ log = logging.getLogger("erclair_api")
 
 HEALTH_TTL = 60  # seconds a check is reused: the health endpoint is public and polled, and S3 bills requests
 DENIED_CODES = frozenset({"AccessDenied", "InvalidAccessKeyId", "SignatureDoesNotMatch"})
+
+
+def archive_prefix(user_id: str, album_id: str) -> str:
+    """Where the worker writes an album's archives (worker `archive_key`)."""
+    return f"library/{user_id}/archives/{album_id}/"
+
+
+def attachment(filename: str) -> str:
+    """`Content-Disposition` saving `filename`: an ASCII fallback, and the exact name (accents, emoji) in RFC 6266's
+    `filename*` that every current browser reads. Never a quote or a line break in the header."""
+    plain = unicodedata.normalize("NFKD", filename).encode("ascii", "ignore").decode()
+    plain = re.sub(r'[\x00-\x1f\x7f"\\]', "", plain).strip() or "download"
+    exact = quote(re.sub(r"[\x00-\x1f\x7f]", "", filename), safe="")
+    return f"attachment; filename=\"{plain}\"; filename*=UTF-8''{exact}"
 
 
 def _state(code: str) -> str:
@@ -81,6 +98,10 @@ class Storage:
         """Delete every photo and derivative a photographer owns (their account is going)."""
         return self._delete_prefix(self.cfg.s3_library_bucket, f"library/{user_id}/")
 
+    def delete_album_archives(self, user_id: str, album_id: str) -> int:
+        """Delete an album's .zip archives (the album is going; see library/archives.py)."""
+        return self._delete_prefix(self.cfg.s3_library_bucket, archive_prefix(user_id, album_id))
+
     def _delete_prefix(self, bucket: str, prefix: str) -> int:
         deleted = 0
         paginator = self.s3.get_paginator("list_objects_v2")
@@ -108,7 +129,7 @@ class Storage:
         return obj["Body"].iter_chunks(1024 * 1024), obj["ContentLength"], obj["ContentType"]
 
     def signed_url(self, key: str, filename: str, inline: bool, expires: int = 300) -> str:
-        disposition = "inline" if inline else f'attachment; filename="{filename}"'
+        disposition = "inline" if inline else attachment(filename)
         return self.public.generate_presigned_url(
             "get_object",
             Params={

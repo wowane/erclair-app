@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
+import { GuestDownload } from "@/components/albums/AlbumDownload";
 import { SiteFooter } from "@/components/shell/SiteFooter";
 import { AutoRefresh } from "@/components/ui/AutoRefresh";
 import { Icon } from "@/components/ui/Icon";
@@ -86,6 +87,11 @@ async function SharedAlbumPage({ params }: Props) {
             <span>{plural(album.count ?? 0, t.plural.photo)}</span>
             {days && <span>{days}</span>}
           </p>
+          {(album.count ?? 0) > 0 && (
+            <div className="guest-actions">
+              <GuestDownload slug={album.slug} live={Boolean(album.live)} />
+            </div>
+          )}
         </div>
       </header>
 

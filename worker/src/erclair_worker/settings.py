@@ -27,6 +27,21 @@ def zone(name: str | None) -> ZoneInfo | None:
         return None
 
 
+def retention_days(value: str | None) -> int:
+    """`WORKER_ARCHIVE_RETENTION_DAYS`: a whole number of days, 0 = never delete; empty or invalid = 30."""
+    value = (value or "").strip()
+    if not value:
+        return Settings.archive_retention_days
+    try:
+        days = int(value)
+    except ValueError:
+        days = -1
+    if days < 0:
+        log.warning("ignoring WORKER_ARCHIVE_RETENTION_DAYS=%r: expected a number of days", value)
+        return Settings.archive_retention_days
+    return days
+
+
 @dataclass
 class Settings:
     """The defaults are the ones of a local dev stack; `from_env` is what the process runs with."""
@@ -53,6 +68,9 @@ class Settings:
     s3_secret_access_key: str = ""
     # One row per host in worker_instances: the container or pod name.
     instance_id: str = field(default_factory=socket.gethostname)
+    # Album archives (.zip) are deleted this many days after their last download (else their build); 0 keeps them.
+    # They are built again when someone asks: a cache, never data.
+    archive_retention_days: int = 30
     # Prometheus /metrics listener (0 = off) and OpenTelemetry traces (empty = off)
     metrics_port: int = 0
     otlp_endpoint: str = ""
@@ -74,6 +92,7 @@ class Settings:
             s3_region=env.get("WORKER_S3_REGION", defaults.s3_region),
             s3_access_key_id=env["WORKER_S3_ACCESS_KEY_ID"],
             s3_secret_access_key=env["WORKER_S3_SECRET_ACCESS_KEY"],
+            archive_retention_days=retention_days(env.get("WORKER_ARCHIVE_RETENTION_DAYS")),
             metrics_port=int(env.get("WORKER_METRICS_PORT") or 0),
             otlp_endpoint=env.get("WORKER_OTLP_ENDPOINT", ""),
         )
@@ -86,6 +105,7 @@ class Settings:
                 "WORKER_SETTLE_SECONDS": f"{self.settle_seconds:g}",
                 "WORKER_IMPORT_EXTENSIONS": describe_import_extensions(self.import_extensions),
                 "WORKER_CAMERA_TIMEZONE": (self.camera_tz or DEFAULT_CAMERA_TZ).key,
+                "WORKER_ARCHIVE_RETENTION_DAYS": str(self.archive_retention_days),
                 "WORKER_METRICS_PORT": str(self.metrics_port),
                 "WORKER_OTLP_ENDPOINT": self.otlp_endpoint,
                 "WORKER_DATABASE_URL": self.database_url,

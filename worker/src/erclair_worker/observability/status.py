@@ -18,6 +18,7 @@ SETTINGS = (
     ("ingest", "WORKER_SETTLE_SECONDS", False),
     ("ingest", "WORKER_IMPORT_EXTENSIONS", False),
     ("ingest", "WORKER_CAMERA_TIMEZONE", False),
+    ("archives", "WORKER_ARCHIVE_RETENTION_DAYS", False),
     ("observability", "WORKER_METRICS_PORT", False),
     ("observability", "WORKER_OTLP_ENDPOINT", False),
     ("database", "WORKER_DATABASE_URL", False),

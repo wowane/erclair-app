@@ -53,6 +53,25 @@ def unlock(slug: str):
     return response
 
 
+@bp.get("/<slug>/archive")
+def archive(slug: str):
+    """The guests' .zip (JPEG originals, web size of RAW-only shots): its state, `null` when the album is empty."""
+    return jsonify(sharing.public_archive(slug))
+
+
+@bp.post("/<slug>/archive")
+def request_archive(slug: str):
+    """Ask for the guests' .zip; a no-op while it is up to date or being prepared."""
+    return jsonify(sharing.request_public_archive(slug)), 202
+
+
+@bp.get("/<slug>/archive/download")
+def download_archive(slug: str):
+    """302 to a signed S3 URL of the guests' .zip, once ready (409 `archive_not_ready` before)."""
+    key, name = sharing.public_archive_download(slug)
+    return signed_redirect(key, name, inline=False)
+
+
 @bp.get("/<slug>/photos/<uuid:photo_id>/<any(thumb, web):size>")
 def photo(slug: str, photo_id: uuid.UUID, size: str):
     """Derivatives (no metadata). `?download=1` saves the web size as a file."""

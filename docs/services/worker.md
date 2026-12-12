@@ -1,6 +1,6 @@
 # Worker
 
-Turns uploaded files into photos: validation, storage, thumbnails and metadata. The [photo lifecycle](../architecture/photo-lifecycle.md) describes each step.
+Turns uploaded files into photos: validation, storage, thumbnails and metadata. Also builds albums as .zip archives, in a thread of its own so that ingest never waits. The [photo lifecycle](../architecture/photo-lifecycle.md) describes each step.
 
 - **Image:** `erclair-worker` (includes exiftool), metrics **9102**.
 - **Needs:** PostgreSQL migrated by the API, SFTPGo's HTTP API, the library bucket.
@@ -20,6 +20,7 @@ Turns uploaded files into photos: validation, storage, thumbnails and metadata. 
     WORKER_IMPORT_EXTENSIONS=jpg,jpeg,raw
     WORKER_POLL_SECONDS=3
     WORKER_SETTLE_SECONDS=2
+    WORKER_ARCHIVE_RETENTION_DAYS=30
     WORKER_METRICS_PORT=9102
     ```
 
@@ -63,6 +64,9 @@ Turns uploaded files into photos: validation, storage, thumbnails and metadata. 
 
 `WORKER_CAMERA_TIMEZONE`
 :   Time zone of camera clocks, for cameras that record no UTC offset. Unset: the admin chooses it (default `Europe/Paris`), applied within 30 seconds. Set: locked; give `API_CAMERA_TIMEZONE` the same value.
+
+`WORKER_ARCHIVE_RETENTION_DAYS`
+:   Days an album archive (.zip) is kept after its last download, or after it was built when nobody downloaded it. Default: `30`. `0` keeps archives until their album is deleted. A deleted archive is prepared again when someone asks for it: see [album archives](../architecture/storage.md#album-archives).
 
 `WORKER_METRICS_PORT`
 :   Prometheus port. Default: `0` (off).

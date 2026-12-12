@@ -3,10 +3,10 @@ import uuid
 from flask import Blueprint, g, jsonify
 
 from ..auth.sessions import login_required
-from ..library import albums, photos, sharing
+from ..library import albums, archives, photos, sharing
 from ..observability import audit
 from ..validation import parse
-from .common import paging
+from .common import paging, signed_redirect
 from .schemas import AlbumIn, AlbumRenameIn, LiveAlbumIn, PhotoIdsIn, ShareIn
 
 bp = Blueprint("albums", __name__, url_prefix="/api/me")
@@ -97,3 +97,26 @@ def stop_sharing(album_id: uuid.UUID):
     sharing.stop_share(g.user, album_id)
     audit.record("album.unshared", detail={"album_id": str(album_id)})
     return "", 204
+
+
+@bp.get("/albums/<uuid:album_id>/archives")
+@login_required
+def album_archives(album_id: uuid.UUID):
+    """The album's .zip archives (JPEG, RAW): state, size, progress. The camera roll has none."""
+    return jsonify(archives.owner_archives(g.user, album_id))
+
+
+@bp.post("/albums/<uuid:album_id>/archives/<any(jpeg, raw):kind>")
+@login_required
+def request_album_archive(album_id: uuid.UUID, kind: str):
+    """Prepare the archive (again, when stale or deleted); a no-op while it is up to date or on its way."""
+    return jsonify(archives.request_archive(g.user, album_id, kind)), 202
+
+
+@bp.get("/albums/<uuid:album_id>/archives/<any(jpeg, raw):kind>/download")
+@login_required
+def download_album_archive(album_id: uuid.UUID, kind: str):
+    """302 to a signed S3 URL of the ready archive (409 `archive_not_ready` before)."""
+    key, name = archives.owner_download(g.user, album_id, kind)
+    audit.record("album.downloaded", detail={"album_id": str(album_id), "kind": kind})
+    return signed_redirect(key, name, inline=False)

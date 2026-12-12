@@ -199,6 +199,21 @@ export type AlbumSummary = {
 
 export type AlbumShare = { slug: string; protected: boolean };
 
+/** An album as a .zip (api/src/erclair_api/library/archives.py): every JPEG, every RAW, or what guests may take. */
+export type ArchiveKind = "jpeg" | "raw" | "guest";
+
+export type Archive = {
+  kind: ArchiveKind;
+  /** `stale`: built before the album last changed, never served; `none`: never built, or deleted after its retention. */
+  state: "none" | "preparing" | "ready" | "stale" | "failed";
+  count: number;
+  /** Sum of the originals it holds (the web size of a RAW is not counted). */
+  estimated_bytes: number;
+  size_bytes: number | null;
+  built_at: string | null;
+  progress: { done: number; total: number } | null;
+};
+
 export type AlbumList = { live_album_id: string | null; roll: AlbumSummary; albums: AlbumSummary[] };
 
 export type AlbumPage = {
