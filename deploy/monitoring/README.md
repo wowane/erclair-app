@@ -6,8 +6,8 @@ Prometheus Operator manifests, alert rules and two Grafana dashboards for the me
 |---|---|
 | `podmonitor.yaml` | Scrapes `api` (9101), `worker` (9102) and `sftpgo` (9103) every 15 s. Needs the Prometheus Operator CRDs. |
 | `prometheusrule.yaml` | 16 alerts: pipeline (no worker, stalled pass, ingest backlog, photos stuck, slow delivery, derive failures), API (down, 5xx, latency, login guessing, FTP admin API) and FTP (down, data provider, upload errors). Thresholds are starting points. |
-| `grafana-infra.json` | "erclair · Infra", for ops and developers: is it up, golden signals, API, worker, queue, failures; FTP server, dependencies and security signals in folded rows. |
-| `grafana-product.json` | "erclair · Product": photographers, photos and storage, shooting activity, albums and guests, sign-ins and onboarding. |
+| `grafana-infra.json` | "erclair · Infra", for ops and developers: is it up, golden signals, API, worker, queue, failures, album archives; FTP server, dependencies and security signals in folded rows. |
+| `grafana-product.json` | "erclair · Product": photographers, photos and storage, shooting activity, albums and guests (album downloads as .zip included), sign-ins and onboarding. |
 
 Import both in Grafana (Dashboards → New → Import) and pick your Prometheus; each links to the other. If you imported the former "erclair · Overview", delete it.
 
