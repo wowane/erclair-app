@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/wowane/erclair-app/compare/v0.3.0...v0.4.0) (2026-12-12)
+
+
+### Features
+
+* **monitoring:** add album archive panels to dashboards ([#43](https://github.com/wowane/erclair-app/issues/43)) ([d07ccc3](https://github.com/wowane/erclair-app/commit/d07ccc33a5ea39060119001d85317c64a029e38b))
+
 ## [0.3.0](https://github.com/wowane/erclair-app/compare/v0.2.2...v0.3.0) (2026-12-12)
 
 
