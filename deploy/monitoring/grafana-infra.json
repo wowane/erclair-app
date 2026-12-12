@@ -2473,6 +2473,388 @@
     },
     {
       "type": "row",
+      "title": "Worker · album archives (.zip)",
+      "id": 55,
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 53
+      },
+      "panels": []
+    },
+    {
+      "type": "timeseries",
+      "title": "Album archives per hour",
+      "description": "What the archive builder did: built, reused (same content as another archive of the album), failed, discarded (album deleted meanwhile), stopped (worker shutdown); and archives deleted after WORKER_ARCHIVE_RETENTION_DAYS without download.",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by (result) (rate(erclair_worker_archives_total{namespace=~\"$namespace\"}[$__rate_interval])) * 3600",
+          "legendFormat": "{{result}}",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum (rate(erclair_worker_archives_expired_total{namespace=~\"$namespace\"}[$__rate_interval])) * 3600",
+          "legendFormat": "expired",
+          "refId": "B"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "built"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "reused"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "failed"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "discarded"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "stopped"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "purple"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "expired"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "text"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 56,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 8,
+        "x": 0,
+        "y": 54
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Archive build time · p95",
+      "description": "From claiming a request to the archive being ready, per kind. Archives are rare: one hour window. A RAW album takes much longer than its JPEGs.",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le, kind) (rate(erclair_worker_archive_duration_seconds_bucket{namespace=~\"$namespace\"}[1h])))",
+          "legendFormat": "{{kind}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "jpeg"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "raw"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "purple"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "guest"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 57,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 8,
+        "x": 8,
+        "y": 54
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Archive data written per hour",
+      "description": "Bytes of .zip written to the library bucket, per kind. Each archive takes about as much room as the files it holds until it expires.",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by (kind) (rate(erclair_worker_archive_bytes_total{namespace=~\"$namespace\"}[$__rate_interval])) * 3600",
+          "legendFormat": "{{kind}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "jpeg"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "raw"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "purple"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "guest"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 58,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 8,
+        "x": 16,
+        "y": 54
+      }
+    },
+    {
+      "type": "row",
       "title": "FTP server (SFTPGo)",
       "id": 34,
       "collapsed": true,
@@ -2480,7 +2862,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 53
+        "y": 61
       },
       "panels": [
         {
@@ -2555,7 +2937,7 @@
             "h": 7,
             "w": 8,
             "x": 0,
-            "y": 54
+            "y": 62
           }
         },
         {
@@ -2678,7 +3060,7 @@
             "h": 7,
             "w": 8,
             "x": 8,
-            "y": 54
+            "y": 62
           }
         },
         {
@@ -2792,7 +3174,7 @@
             "h": 7,
             "w": 8,
             "x": 16,
-            "y": 54
+            "y": 62
           }
         },
         {
@@ -2867,7 +3249,7 @@
             "h": 7,
             "w": 12,
             "x": 0,
-            "y": 61
+            "y": 69
           }
         },
         {
@@ -2966,7 +3348,7 @@
             "h": 7,
             "w": 12,
             "x": 12,
-            "y": 61
+            "y": 69
           }
         }
       ]
@@ -2980,7 +3362,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 54
+        "y": 62
       },
       "panels": [
         {
@@ -3055,7 +3437,7 @@
             "h": 7,
             "w": 8,
             "x": 0,
-            "y": 55
+            "y": 63
           }
         },
         {
@@ -3130,7 +3512,7 @@
             "h": 7,
             "w": 8,
             "x": 8,
-            "y": 55
+            "y": 63
           }
         },
         {
@@ -3205,7 +3587,7 @@
             "h": 7,
             "w": 8,
             "x": 16,
-            "y": 55
+            "y": 63
           }
         },
         {
@@ -3280,7 +3662,7 @@
             "h": 7,
             "w": 12,
             "x": 0,
-            "y": 62
+            "y": 70
           }
         },
         {
@@ -3339,7 +3721,7 @@
             "h": 7,
             "w": 12,
             "x": 12,
-            "y": 62
+            "y": 70
           }
         },
         {
@@ -3387,7 +3769,7 @@
             "h": 6,
             "w": 12,
             "x": 0,
-            "y": 69
+            "y": 77
           }
         },
         {
@@ -3462,7 +3844,7 @@
             "h": 6,
             "w": 12,
             "x": 12,
-            "y": 69
+            "y": 77
           }
         },
         {
@@ -3537,7 +3919,7 @@
             "h": 6,
             "w": 24,
             "x": 0,
-            "y": 75
+            "y": 83
           }
         }
       ]
@@ -3551,7 +3933,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 55
+        "y": 63
       },
       "panels": [
         {
@@ -3671,7 +4053,7 @@
             "h": 7,
             "w": 8,
             "x": 0,
-            "y": 56
+            "y": 64
           }
         },
         {
@@ -3730,7 +4112,7 @@
             "h": 7,
             "w": 8,
             "x": 8,
-            "y": 56
+            "y": 64
           }
         },
         {
@@ -3850,7 +4232,7 @@
             "h": 7,
             "w": 8,
             "x": 16,
-            "y": 56
+            "y": 64
           }
         },
         {
@@ -3909,7 +4291,7 @@
             "h": 7,
             "w": 12,
             "x": 0,
-            "y": 63
+            "y": 71
           }
         },
         {
@@ -3999,7 +4381,7 @@
             "h": 7,
             "w": 12,
             "x": 12,
-            "y": 63
+            "y": 71
           }
         }
       ]
