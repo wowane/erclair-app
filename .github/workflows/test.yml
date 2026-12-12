@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest # service containers need Docker
     services:
       postgres:
-        image: postgres:19-alpine@sha256:5486f5ec5895b1865a92723024e364ed90d09f3def5380251a0523df50608baa # as docker-compose.yml
+        image: postgres:19-alpine@sha256:5ff02674c0b20dbb699e58729e56619dec69c9f3f691f303b629c0326f552c89 # as docker-compose.yml
         env:
           POSTGRES_USER: erclair
           POSTGRES_PASSWORD: erclair
