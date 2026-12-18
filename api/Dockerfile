@@ -1,5 +1,5 @@
 FROM python:3.15-slim
-COPY --from=ghcr.io/astral-sh/uv:0.13 /uv /bin/uv
+COPY --from=ghcr.io/astral-sh/uv:0.14 /uv /bin/uv
 WORKDIR /app
 ENV UV_PROJECT_ENVIRONMENT=/venv PATH="/venv/bin:$PATH" PYTHONPATH=/app/src PYTHONUNBUFFERED=1
 COPY pyproject.toml uv.lock* ./
