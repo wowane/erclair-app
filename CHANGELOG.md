@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.4.1](https://github.com/wowane/erclair-app/compare/v0.4.0...v0.4.1) (2026-12-19)
+
+
+### Bug Fixes
+
+* **deps:** update dependency next to v16.5.3 ([#49](https://github.com/wowane/erclair-app/issues/49)) ([d00dd50](https://github.com/wowane/erclair-app/commit/d00dd506a12e0a05af34c9982061bd710730bef3))
+* **web:** swipe down to close the photographer sheet ([#60](https://github.com/wowane/erclair-app/issues/60)) ([1f4985c](https://github.com/wowane/erclair-app/commit/1f4985ce94c0c464f393ba28dc6125a96a1486d4))
+
 ## [0.4.0](https://github.com/wowane/erclair-app/compare/v0.3.0...v0.4.0) (2026-12-12)
 
 
