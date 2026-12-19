@@ -80,6 +80,27 @@ def swipe(page: Page, dx: int = 0, dy: int = 0) -> None:
     finger.up()
 
 
+def drag_down(page: Page, selector: str, dy: int, flick: bool = False) -> None:
+    """A finger put near the top of `selector` and moved `dy` px down (< 0: up). It rests a moment before
+    lifting, so that only the distance counts; `flick` lifts it at once."""
+    box = page.locator(selector).bounding_box()
+    x, y = box["x"] + box["width"] / 2, box["y"] + 40
+    cdp = page.context.new_cdp_session(page)
+
+    def send(kind: str, at: float | None) -> None:
+        points = [] if at is None else [{"x": x, "y": at}]
+        cdp.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": points})
+
+    send("touchStart", y)
+    for i in range(1, 9):
+        send("touchMove", y + dy * i / 8)
+    if not flick:
+        page.wait_for_timeout(150)  # part of the gesture, not a wait for the app: the finger rests
+        send("touchMove", y + dy)
+    send("touchEnd", None)
+    cdp.detach()
+
+
 def pinch(page: Page, start: int, end: int) -> None:
     """Two fingers around the middle of the stage, `start` px apart, moving to `end` px apart."""
     box = page.locator("dialog.viewer .viewer-stage").bounding_box()
