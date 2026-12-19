@@ -7,8 +7,8 @@ import re
 import uuid
 
 from playwright.sync_api import Page, expect
-from stack import unique_jpeg
-from ui import MOBILE, horizontal_overflow, phone_context, sign_in
+from stack import unique_jpeg, wait_for
+from ui import MOBILE, drag_down, horizontal_overflow, phone_context, sign_in
 
 
 def unique_name(name: str) -> str:
@@ -127,6 +127,34 @@ def test_guests_meet_the_photographer_from_a_shared_album(page: Page, browser, b
         )
         phone.keyboard.press("Escape")  # eases out, then closes
         expect(card).not_to_be_visible()
+        # On a phone the card is a sheet: a short pull springs back, a long one puts it away.
+        phone.locator("#guest-byline").click()
+        expect(card).to_be_visible()
+        card.evaluate("el => Promise.all(el.getAnimations().map(a => a.finished))")
+        drag_down(phone, "#guest-card", 30)
+        expect(card).to_be_visible()
+        drag_down(phone, "#guest-card", 250)
+        expect(card).not_to_be_visible()
+        phone.locator("#guest-byline").click()  # opens again, back in place
+        expect(card).to_be_in_viewport(ratio=1)
+        card.evaluate("el => Promise.all(el.getAnimations().map(a => a.finished))")
+        drag_down(phone, "#guest-card", 50, flick=True)  # short but fast
+        expect(card).not_to_be_visible()
+        # A card taller than the screen opens at its top, scrolls, and only closes when pulled from there.
+        phone.set_viewport_size({"width": 390, "height": 360})
+        phone.locator("#guest-byline").click()
+        expect(card).to_be_visible()
+        card.evaluate("el => Promise.all(el.getAnimations().map(a => a.finished))")
+        assert card.evaluate("el => el.scrollHeight > el.clientHeight && el.scrollTop === 0")
+        drag_down(phone, "#guest-card", -150)
+        wait_for(lambda: card.evaluate("el => el.scrollTop > 0"), "the card to scroll", timeout=5, every=0.1)
+        card.evaluate("el => el.scrollTo(0, el.scrollHeight)")
+        drag_down(phone, "#guest-card", 100)
+        expect(card).to_be_visible()
+        card.evaluate("el => el.scrollTo(0, 0)")
+        drag_down(phone, "#guest-card", 200)
+        expect(card).not_to_be_visible()
+        phone.set_viewport_size(MOBILE["viewport"])
         overflow = horizontal_overflow(phone)
         assert overflow <= 0
     finally:

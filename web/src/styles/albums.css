@@ -198,6 +198,9 @@ dialog.guest-card-modal .actions { padding-top: 0; }
 dialog.guest-card-modal[open]::backdrop { animation: backdrop-in 0.22s ease; }
 dialog.guest-card-modal[open].is-closing { animation: sheet-out 0.18s ease forwards; }
 dialog.guest-card-modal[open].is-closing::backdrop { animation: backdrop-out 0.18s ease forwards; }
+/* Pulled down on a phone (useSheetDismiss): the gesture moves the sheet, the backdrop follows it out. */
+dialog.guest-card-modal[open].is-swiped-away::backdrop { animation: backdrop-out 0.2s ease forwards; }
+dialog.guest-card-modal { overscroll-behavior: contain; }
 @media (min-width: 720px) { dialog.guest-card-modal { width: min(460px, calc(100vw - 32px)); } }
 @media (min-width: 720px) { .pcard-links { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); } }
 

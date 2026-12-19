@@ -38,6 +38,16 @@ export function speed(samples: Sample[], now: number, axis: 1 | 2): number {
 /** Past the first or last photo the track follows the finger less and less (an elastic edge). */
 export const rubber = (dx: number, width: number) => (dx * width * 0.5) / (width * 0.5 + Math.abs(dx) * 1.5);
 
+/** What a finger that moved by (dx, dy) on a bottom sheet is doing: pulling it down, going somewhere else
+ *  (scrolling up or sideways), or not saying yet. */
+export function sheetPull(dx: number, dy: number): "pull" | "other" | "undecided" {
+  if (dy < -SLOP || (Math.abs(dx) > SLOP && Math.abs(dx) > dy)) return "other";
+  return dy < SLOP ? "undecided" : "pull";
+}
+
+/** A sheet released `dy` px down, moving at `velocity` px/ms (positive downwards), is put away. */
+export const sheetAway = (dy: number, velocity: number) => dy > SHEET_CLOSE || velocity > SHEET_FLICK;
+
 // -- the device ----------------------------------------------------------------------
 
 /** A confirmation dialog is open over the viewer: arrows and swipes must not browse under it. */
