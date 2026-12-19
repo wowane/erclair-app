@@ -1,7 +1,7 @@
 # Browser image of `make screenshots` (docker-compose.yml, profile tools): Linux Chromium renders the same
 # pixels on every machine. `make e2e` runs the same locked suite on the host. Same Python as the services.
 FROM python:3.15-slim
-COPY --from=ghcr.io/astral-sh/uv:0.13 /uv /bin/uv
+COPY --from=ghcr.io/astral-sh/uv:0.14 /uv /bin/uv
 WORKDIR /repo/e2e
 ENV UV_PROJECT_ENVIRONMENT=/venv PATH="/venv/bin:$PATH" PYTHONUNBUFFERED=1 PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
 COPY pyproject.toml uv.lock ./
