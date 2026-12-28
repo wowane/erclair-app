@@ -21,7 +21,7 @@ e2e/      pytest + Playwright against a running stack.
 deploy/   monitoring/ (alerts, infra and product Grafana dashboards, metric catalog).
 docs/     MkDocs site (`make docs`; `docs/Dockerfile` serves it with nginx, built from the root), screenshots/.
 scripts/  infrastructure helpers (postgres/, seaweedfs/), fake camera, sample photos, demo data and README screenshots.
-.github/  CI: ci.yml chains one reusable workflow per stage (quality, test, build, release); `Gate` is the required check.
+.github/  CI: ci.yml chains one reusable workflow per stage (quality, test, review, build, release); `Gate` is the required check, the Claude review never blocks.
 ```
 
 `web/`, `api/`, `worker/` and `e2e/` are self-contained (own manifest, lockfile; Dockerfile for the services). Python packages: `erclair_api`, `erclair_worker` under `src/`.

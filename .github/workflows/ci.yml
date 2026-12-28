@@ -1,7 +1,7 @@
 # Pipeline: Quality -> Test -> Gate -> Build -> Release, one reusable workflow per stage so each shows up in the
 # run graph. `Gate` is the one status check to require on `main`: it stays valid when jobs are added or renamed.
 #
-#   Pull request : Quality -> Test -> Gate
+#   Pull request : Quality -> Test -> Gate, and Review (Claude) on the side
 #   Push on main : Quality -> Test -> Gate -> Build (latest images) -> Release (release-please)
 #                  Merging the release pull request tags vX.Y.Z, creates the GitHub release and pushes the
 #                  release images, in that same run.
@@ -12,7 +12,8 @@
 #
 # Runners: ubuntu-slim (1 vCPU, no Docker daemon, 15 min per job), ubuntu-latest where Docker is needed.
 # Repository setting needed by release-please: Settings > Actions > General >
-# "Allow GitHub Actions to create and approve pull requests". No secret to create.
+# "Allow GitHub Actions to create and approve pull requests".
+# Secret needed by Review: CLAUDE_CODE_OAUTH_TOKEN, from `claude setup-token`.
 # End-to-end tests (`make e2e`) stay local for now.
 name: CI
 
@@ -34,6 +35,17 @@ jobs:
   quality:
     name: Quality
     uses: ./.github/workflows/quality.yml
+
+  # Advice only: nothing needs this job, so a slow or failed review never holds a pull request back.
+  review:
+    name: Review
+    if: github.event_name == 'pull_request'
+    permissions:
+      contents: read
+      pull-requests: write # the review comment
+    uses: ./.github/workflows/review.yml
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
 
   test:
     name: Test

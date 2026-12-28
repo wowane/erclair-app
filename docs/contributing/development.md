@@ -64,14 +64,33 @@ Write each test at the lowest level that can catch the bug.
 
 ## CI and releases
 
-GitHub Actions (`.github/workflows/ci.yml`) runs Quality, Test, Gate, Build and Release.
+GitHub Actions runs `.github/workflows/ci.yml`, which chains one workflow per stage:
 
-- A pull request runs Quality and Test, then `Gate`, which succeeds only if both did. It is the status check to require on `main`.
+| Stage | Workflow | What it does | Runs on |
+|---|---|---|---|
+| Quality | `quality.yml` | ruff, ty, hadolint, web types and Biome, strict build of this documentation | Pull requests, `main` |
+| Test | `test.yml` | Unit and integration tests of the API, tests of the worker and the web app; starts once Quality has passed | Pull requests, `main` |
+| Gate | `ci.yml` | Succeeds only if Quality and Test did: the status check to require on `main` | Pull requests, `main` |
+| Review | `review.yml` | Claude reviews the changes, on the side | Pull requests |
+| Build | `build.yml` | Builds and pushes the images | `main` |
+| Release | `release.yml` | release-please, then the release images | `main` |
+
+- A new push to a pull request cancels its previous run. Runs on `main` are never cancelled.
 - A push to `main` also builds the images `ghcr.io/wowane/erclair-app/erclair-<service>:latest`, overwriting the previous ones. Only the head of `main` takes the tag.
 - [release-please](https://github.com/googleapis/release-please) keeps a release pull request up to date from the commits on `main`. Its checks wait for **Approve workflows to run**.
 - Merging the release pull request creates the tag, the GitHub release and the images `ghcr.io/wowane/erclair-app/erclair-<service>:vX.Y.Z`.
 
 End-to-end tests are not part of the CI: run `make e2e`.
+
+### Claude review
+
+Claude reads the diff (lockfiles excluded) and the repository, with `AGENTS.md` as the reference, and lists the problems it finds in a comment, updated while it works. Each push gets a new comment. The summary of the workflow run shows the actions it took and the cost.
+
+- It is advice: `Gate` does not wait for it, and a slow or failed review does not block the merge.
+- Pull requests from forks and bots are not reviewed.
+- Claude can only read files and update its comment, which `claude-code-action` creates (`track_progress`).
+- The model and the instructions are in `review.yml`.
+- It needs the repository secret `CLAUDE_CODE_OAUTH_TOKEN`, created with `claude setup-token`. Reviews count towards the usage of that Claude subscription.
 
 ## Documentation
 
