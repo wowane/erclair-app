@@ -118,6 +118,7 @@ Prometheus metrics on every service, optional OpenTelemetry traces, plus ready-m
 | 🔍 Quality | `ruff` · `ty` · `hadolint` · web types and Biome · `docs` (strict MkDocs build) | ✅ | ✅ | ✅ |
 | 🧪 Test | `api` (unit and integration) · `worker` · `web` | ✅ | ✅ | ✅ |
 | 🚦 Gate | `Gate`: the status check required to merge | ✅ | ✅ | ✅ |
+| 🤖 Review | Claude comments on the changes, without blocking the merge | ✅ | ⛔ | ⛔ |
 | 🏗️ Build and push | `api` · `worker` · `web` · `docs` images, to the GitHub registry | ⛔ | ✅ `:latest` | ✅ `:vX.Y.Z` · `:latest` |
 | 🚀 Release | [release-please](https://github.com/googleapis/release-please) | ⛔ | 📝 opens or updates the release pull request | 🏷️ tag, GitHub release and `CHANGELOG.md` |
 
