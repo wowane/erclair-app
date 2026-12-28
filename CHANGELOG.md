@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/wowane/erclair-app/compare/v0.4.1...v0.5.0) (2026-12-28)
+
+
+### Features
+
+* **ci:** add claude code PR review ([#66](https://github.com/wowane/erclair-app/issues/66)) ([9895a79](https://github.com/wowane/erclair-app/commit/9895a79056b5e02f729aa535bcbfe5274a28e3cb))
+
 ## [0.4.1](https://github.com/wowane/erclair-app/compare/v0.4.0...v0.4.1) (2026-12-19)
 
 
