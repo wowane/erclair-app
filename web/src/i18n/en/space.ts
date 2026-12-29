@@ -218,6 +218,7 @@ export const space: Pick<Messages, "space" | "stats" | "ftp" | "flow" | "imports
       deleted: "Deleted from the library since",
       unsupported: "Unsupported format: set the camera to JPEG or RAW",
       mismatch: "Unreadable content, or not matching its extension",
+      incomplete: "Transfer interrupted: the file was not received in full",
       excluded: "This format is not imported on this server",
     },
     emptyFilter: "No files in this category for this import.",

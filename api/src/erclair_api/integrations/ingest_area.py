@@ -7,6 +7,7 @@ API started before SFTPGo, a changed password).
 Layout, shared with the worker (erclair_worker/ingest_area.py):
   /ingest/<ftp_username>/…                          written by the camera
   /processing/<ftp_username>/<epoch>~<ftp path>     claimed by the worker, `%` and `/` of the path escaped
+A file still being sent is `.sftpgo-upload.<id>.<name>` in the camera's folder: not listed until it gets its name.
 """
 
 import logging
@@ -25,6 +26,7 @@ log = logging.getLogger("erclair_api")
 
 HEALTH_TTL = 60  # seconds a check is reused: the health endpoint is public and polled
 TOKEN_TTL = 15 * 60  # SFTPGo's tokens last 20 minutes
+PARTIAL_PREFIX = ".sftpgo-upload."  # SFTPGo's name for a file being sent; the worker skips it too
 DIRECTORY = 1 << 31  # the directory bit of a listing's `mode`
 
 
@@ -110,7 +112,7 @@ class IngestArea:
                 path = f"{folder}/{entry['name']}"
                 if entry["mode"] & DIRECTORY:
                     folders.append(path)
-                else:
+                elif not entry["name"].startswith(PARTIAL_PREFIX):
                     out.append(self._file(path[1:], entry, datetime.fromisoformat(entry["last_modified"])))
         for entry in self._list(f"/processing/{ftp_username}"):
             if claim := parse_claim_name(entry["name"]):

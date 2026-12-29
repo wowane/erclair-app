@@ -22,7 +22,7 @@ SLOW = (1, 2, 5, 10, 30, 60, 120, 300, 600, 1800, 3600)
 FILES = Counter(
     "erclair_worker_files",
     "Files taken from the ingest area, by what became of them. `reason` is set for rejected files "
-    "(excluded, unsupported, mismatch).",
+    "(excluded, unsupported, mismatch, incomplete).",
     ["outcome", "reason"],  # stored|duplicate|rejected|unknown_user
 )
 UPLOADED_BYTES = Counter("erclair_worker_uploaded_bytes", "Bytes received from cameras (stored files).")

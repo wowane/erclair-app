@@ -77,7 +77,7 @@ Under gunicorn the master serves the merged view of its workers (Prometheus mult
 
 | Metric | Type | What it tells you |
 |---|---|---|
-| `erclair_worker_files_total{outcome,reason}` | counter | Files taken from the ingest area: `stored`, `duplicate`, `rejected` (`reason`: `excluded`, `unsupported`, `mismatch`), `unknown_user` |
+| `erclair_worker_files_total{outcome,reason}` | counter | Files taken from the ingest area: `stored`, `duplicate`, `rejected` (`reason`: `excluded`, `unsupported`, `mismatch`, `incomplete` for an abandoned transfer), `unknown_user` |
 | `erclair_worker_upload_to_ready_seconds` | histogram | From the camera finishing an upload to the photo ready in the gallery: the "quickly" promise |
 | `erclair_worker_consume_duration_seconds{outcome}` | histogram | Ingest time per file (download, checks, fit, store), derive excluded |
 | `erclair_worker_derive_total{format,result}` | counter | Derive results: `ready`, `failed` (no preview), `deleted` (photographer deleted it meanwhile) |

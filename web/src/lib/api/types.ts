@@ -173,8 +173,9 @@ export type ImportFile = {
   size_bytes: number;
   stored_bytes: number | null;
   outcome: ImportOutcome;
-  /** Rejected files: `unsupported` (not JPEG or RAW), `mismatch` (content does not match the extension)
-   * or `excluded` (a format the worker is set not to import, `WORKER_IMPORT_EXTENSIONS`). */
+  /** Rejected files: `unsupported` (not JPEG or RAW), `mismatch` (content does not match the extension),
+   * `excluded` (a format the worker is set not to import, `WORKER_IMPORT_EXTENSIONS`) or `incomplete`
+   * (the transfer never finished). */
   reason: string | null;
   /** Name of the album the photo is in now; null = camera roll (or no photo). */
   album: string | null;

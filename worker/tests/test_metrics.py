@@ -58,6 +58,7 @@ def test_duplicates_and_rejections_have_their_own_series(worker, s3, sftpgo):
     dup = sample("erclair_worker_files_total", outcome="duplicate", reason="")
     bad = sample("erclair_worker_files_total", outcome="rejected", reason="mismatch")
     unsupported = sample("erclair_worker_files_total", outcome="rejected", reason="unsupported")
+    incomplete = sample("erclair_worker_files_total", outcome="rejected", reason="incomplete")
     unknown = sample("erclair_worker_files_total", outcome="unknown_user", reason="")
     photo = camera_jpeg(800, 600)
     sftpgo.upload("ingest/ana/A.JPG", photo, SETTLED)
@@ -65,10 +66,12 @@ def test_duplicates_and_rejections_have_their_own_series(worker, s3, sftpgo):
     sftpgo.upload("ingest/ana/C.JPG", b"not a jpeg at all", SETTLED)
     sftpgo.upload("ingest/ana/D.TXT", b"hello", SETTLED)
     sftpgo.upload("ingest/ghost/E.JPG", photo, SETTLED)
+    sftpgo.upload("ingest/ana/.sftpgo-upload.abc.F.JPG", photo[:5000], SETTLED - timedelta(days=2))
     worker.scan()
     assert sample("erclair_worker_files_total", outcome="duplicate", reason="") == dup + 1
     assert sample("erclair_worker_files_total", outcome="rejected", reason="mismatch") == bad + 1
     assert sample("erclair_worker_files_total", outcome="rejected", reason="unsupported") == unsupported + 1
+    assert sample("erclair_worker_files_total", outcome="rejected", reason="incomplete") == incomplete + 1
     assert sample("erclair_worker_files_total", outcome="unknown_user", reason="") == unknown + 1
 
 

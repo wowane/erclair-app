@@ -48,7 +48,7 @@ Where code goes (keep files short: split a module or component past ~300 lines, 
 **Ingest**
 - One identifier: the `login` is also the FTP username (SFTPGo account name, `users.ftp_username` copy). It cannot be changed after creation; a photographer can edit their e-mail (`PUT /api/me/email`), their name and their public profile (`PUT /api/me/profile`).
 - SFTPGo is the FTP server (REST API for accounts, per-user chroot on its disk, HTTP file API, FTPS, quotas). Its accounts live in Postgres schema `sftpgo`, role `sftpgo`, which cannot read `public`.
-- SFTPGo writes to `ingest/<login>/`, with atomic uploads (`SFTPGO_COMMON__UPLOAD_MODE=1`, `TEMP_PATH` on the same volume, outside the area): a file shows up only once its transfer is over. Keep both in every deployment file.
+- SFTPGo writes to `ingest/<login>/`, with atomic uploads (`SFTPGO_COMMON__UPLOAD_MODE=1`, kept in every deployment file): a file gets its name only once its transfer is over. Until then it is `.sftpgo-upload.<id>.<name>` in the same folder: the worker and the API skip it, and the worker quarantines it (`incomplete`) after 24 hours without a write.
 - The worker **claims** a file (moves it to `processing/<login>/<epoch>~<escaped path>`) before reading it, so a file sent again under the same name is never deleted unread. Claims left behind are resumed. The claim name is read by the API too (shared test vector).
 - No file-type filtering at the FTP level (it would block `DCIM/100MSDCF/`): the worker checks magic bytes.
 - The worker is idempotent: content-addressed keys, `INSERT … ON CONFLICT DO NOTHING`, claimed file deleted last. Safe to replay.

@@ -74,6 +74,39 @@ def test_each_user_gets_their_own_preset_and_album(worker, s3, db, sftpgo):
     assert sftpgo.keys("ingest/") == [] and sftpgo.keys("processing/") == []
 
 
+PARTIAL = ".sftpgo-upload.dcpodl5m4hpc73b6ec20.DSC1.JPG"  # SFTPGo's name for a file being sent
+
+
+def test_a_stalled_transfer_is_left_alone_until_it_ends(worker, s3, db, sftpgo):
+    photo = camera_jpeg(800, 600)
+    upload(sftpgo, f"ingest/ana/DCIM/{PARTIAL}", photo[: len(photo) // 2])  # not written to for a minute
+    assert worker.scan() == 0
+    assert sftpgo.keys("") == [f"ingest/ana/DCIM/{PARTIAL}"]
+    assert db.photos == [] and db.events == [] and s3.objects == {}
+
+    del sftpgo.files[f"ingest/ana/DCIM/{PARTIAL}"]  # the transfer ends: SFTPGo renames the file
+    upload(sftpgo, "ingest/ana/DCIM/DSC1.JPG", photo)
+    assert worker.scan() == 1
+    assert [p[1] for p in db.photos] == ["DSC1.JPG"] and db.status["p1"] == "ready"
+
+
+@pytest.mark.parametrize(
+    ("path", "at", "folder"),
+    [
+        (f"ingest/ana/DCIM/{PARTIAL}", SETTLED - timedelta(days=2), "/DCIM/"),  # SFTPGo crashed meanwhile
+        (f"processing/ana/1700000000~{PARTIAL}", SETTLED, "/"),  # claimed by an older worker
+    ],
+)
+def test_an_abandoned_partial_file_is_quarantined_not_imported(worker, s3, db, sftpgo, path, at, folder):
+    upload(sftpgo, path, camera_jpeg(800, 600)[:5000], at)
+    assert worker.scan() == 1
+    assert sftpgo.keys("") == [f"quarantine/incomplete/ana{folder}{PARTIAL}"]
+    assert db.photos == [] and s3.objects == {}
+    [event] = db.events  # the photographer sees the name the camera gave
+    assert (event["outcome"], event["reason"]) == ("rejected", "incomplete")
+    assert (event["file_name"], event["ftp_path"]) == ("DSC1.JPG", f"{folder}DSC1.JPG")
+
+
 def test_originals_are_written_to_the_library_bucket_with_their_type(worker, s3, db, sftpgo):
     upload(sftpgo, "ingest/ana/DSC1.JPG", camera_jpeg(800, 600))
     upload(sftpgo, "ingest/ana/DSC2.ARW", b"II*\x00" + b"\x00" * 4000)
