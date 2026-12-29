@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.1](https://github.com/wowane/erclair-app/compare/v0.5.0...v0.5.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* **ingest:** skip files sftpgo is still receiving ([#68](https://github.com/wowane/erclair-app/issues/68)) ([ec63208](https://github.com/wowane/erclair-app/commit/ec632086e833435c3d45e92fb21805747eda846b))
+
 ## [0.5.0](https://github.com/wowane/erclair-app/compare/v0.4.1...v0.5.0) (2026-12-28)
 
 
