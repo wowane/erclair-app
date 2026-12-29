@@ -42,7 +42,8 @@ export function fileState(f: ImportFile): { tone: Tone; label: string; note: str
   if (f.outcome === "rejected") {
     // A format the server does not import is a choice, not a fault: shown like a duplicate.
     if (f.reason === "excluded") return { tone: "off", label: s.rejected, note: n.excluded };
-    return { tone: "bad", label: s.rejected, note: f.reason === "unsupported" ? n.unsupported : n.mismatch };
+    const note = f.reason === "unsupported" ? n.unsupported : f.reason === "incomplete" ? n.incomplete : n.mismatch;
+    return { tone: "bad", label: s.rejected, note };
   }
   if (f.outcome === "duplicate") return { tone: "off", label: s.duplicate, note: n.duplicate };
   if (!f.photo) return { tone: "off", label: s.deleted, note: n.deleted };

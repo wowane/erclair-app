@@ -91,6 +91,11 @@ describe("fileState", () => {
     expect(fileState(file({ outcome: "rejected", reason: "mismatch", photo: null })).note).toBe(
       t.journal.note.mismatch,
     );
+    expect(fileState(file({ outcome: "rejected", reason: "incomplete", photo: null }))).toEqual({
+      tone: "bad",
+      label: t.journal.status.rejected,
+      note: t.journal.note.incomplete,
+    });
     expect(fileState(file({ outcome: "rejected", reason: "excluded", photo: null }))).toEqual({
       tone: "off",
       label: t.journal.status.rejected,

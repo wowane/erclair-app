@@ -36,7 +36,7 @@ sequenceDiagram
 
 The camera signs in with the photographer's FTP account. The account is rooted at `ingest/<login>/` in the [ingest area](storage.md), so the folders the camera creates are kept below it. Any file type is accepted at this stage.
 
-SFTPGo runs with **atomic uploads**: it writes to a temporary file and publishes it under its name when the transfer ends. A transfer in progress is not listed, and one the camera aborts is dropped.
+SFTPGo runs with **atomic uploads**: it writes to a temporary file (`.sftpgo-upload.<id>.<name>`, in the same folder) and publishes it under its name when the transfer ends. The worker and the API ignore the temporary file, however long the transfer stalls, and SFTPGo drops it when the camera aborts. One left behind by a crash of SFTPGo goes to `quarantine/incomplete/` after 24 hours, and the import log lists it as rejected.
 
 !!! note "What FTP cannot tell"
     FTP does not announce a file's size: a data connection that ends normally ends the file. A camera or a network device that closes it early leaves a truncated file that looks complete. Such a JPEG ends up without a preview (`failed`); sending it again creates the complete photo next to it.
@@ -75,7 +75,7 @@ The worker then inserts the photo (status `processing`), files it in the photogr
 |---|---|
 | `stored` | New photo |
 | `duplicate` | The photographer already has this exact file: no new photo |
-| `rejected` | Reason `excluded`, `unsupported` or `mismatch` |
+| `rejected` | Reason `excluded`, `unsupported`, `mismatch` or `incomplete` (transfer never finished) |
 
 The claimed file is deleted last.
 

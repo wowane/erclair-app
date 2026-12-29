@@ -12,6 +12,7 @@ ingest area (SFTPGo's disk, under API_SFTPGO_DATA_DIR)
   ingest/<login>/…                                      uploaded by cameras
   processing/<login>/<time>~<camera path>               claimed by the worker, being imported
   quarantine/invalid/<login>/…                          files whose content or extension was refused
+  quarantine/incomplete/<login>/…                       uploads never finished, left by a crash of SFTPGo
   quarantine/unknown-user/<login>/…                     files of an FTP account without a photographer
 
 library bucket

@@ -228,6 +228,7 @@ export const space = {
       deleted: "Supprimée de la bibliothèque depuis",
       unsupported: "Format non pris en charge : réglez l'appareil en JPEG ou RAW",
       mismatch: "Contenu illisible ou différent de son extension",
+      incomplete: "Transfert interrompu : le fichier n'a pas été reçu en entier",
       excluded: "Ce format n'est pas importé sur ce serveur",
     },
     emptyFilter: "Aucun fichier dans cette catégorie pour cet import.",

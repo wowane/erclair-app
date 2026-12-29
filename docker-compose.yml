@@ -86,8 +86,6 @@ services:
 
   sftpgo:
     image: drakkan/sftpgo:v2.8.0-alpine
-    # The temporary folder of atomic uploads must exist.
-    command: ["sh", "-c", "mkdir -p /srv/sftpgo/tmp && exec sftpgo serve"]
     environment:
       # Accounts live in Postgres, schema `sftpgo` (role `sftpgo`, search_path=sftpgo)
       SFTPGO_DATA_PROVIDER__DRIVER: postgresql
@@ -108,11 +106,10 @@ services:
       SFTPGO_FTPD__BINDINGS__0__FORCE_PASSIVE_IP: ${FTP_PASSIVE_IP:-127.0.0.1}  # the machine's LAN IP for a real camera
       SFTPGO_FTPD__PASSIVE_PORT_RANGE__START: "50000"
       SFTPGO_FTPD__PASSIVE_PORT_RANGE__END: "50010"
-      # Atomic uploads: on its disk, SFTPGo writes to a temporary file and renames it once the transfer is over, so the
-      # worker never sees a file being written. Mode 1 drops the file of a failed transfer (mode 2 would keep it).
-      # The temporary folder is on the ingest area's volume (renames stay instant) and outside what the apps list.
+      # Atomic uploads: SFTPGo writes to `.sftpgo-upload.<id>.<name>`, next to the final file, and renames it once the
+      # transfer is over; the worker and the API skip that name. Mode 1 drops the file of a failed transfer (mode 2
+      # would keep it).
       SFTPGO_COMMON__UPLOAD_MODE: "1"
-      SFTPGO_COMMON__TEMP_PATH: /srv/sftpgo/tmp
       # Prometheus /metrics (SFTPGo's own: connections, transfers, logins, quota…)
       SFTPGO_TELEMETRY__BIND_ADDRESS: 0.0.0.0
       SFTPGO_TELEMETRY__BIND_PORT: "9103"

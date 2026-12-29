@@ -307,6 +307,13 @@ class Worker:
             metrics.FILES.labels("unknown_user", "").inc()
             return "unknown_user"
 
+        if up.partial:  # abandoned by its transfer: a truncated photo would pass the checks below
+            log.warning("%s was never sent in full, quarantining it", up.location)
+            self.log_upload(owner.user_id, up.as_named_by_camera(), "rejected", reason="incomplete")
+            self.area.quarantine(up, "incomplete")
+            metrics.FILES.labels("rejected", "incomplete").inc()
+            return "rejected"
+
         expected = family_from_extension(up.filename)
         if expected is not None and extension(up.filename) not in self.cfg.import_extensions:
             # A format this instance does not import (e.g. RAW of a RAW+JPEG camera): decided on the

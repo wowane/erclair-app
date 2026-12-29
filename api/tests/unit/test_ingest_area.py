@@ -93,6 +93,16 @@ def test_pending_files_are_those_uploaded_and_those_claimed_newest_first():
     assert transport.auth == ("erclair-service", "service-pass")
 
 
+def test_a_file_still_being_sent_is_not_pending():
+    partial = entry(".sftpgo-upload.dcpodl5m4hpc73b6ec20.DSC1.JPG", 100)
+    listings = {
+        "/ingest/lea": [folder("DCIM"), partial],
+        "/ingest/lea/DCIM": [partial, entry("DSC2.JPG", 200)],
+    }
+    ingest, _ = area(Transport(listings))
+    assert [p["path"] for p in ingest.pending("lea")] == ["DCIM/DSC2.JPG"]
+
+
 def test_nothing_pending_for_a_camera_that_never_sent_anything():
     ingest, _ = area(Transport())
     assert ingest.pending("ghost") == []

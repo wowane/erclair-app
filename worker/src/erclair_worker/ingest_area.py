@@ -10,14 +10,16 @@ A file is *claimed* (moved to `processing/`) before it is read: a camera sending
 file, which the worker's deletion cannot hit. The claim's name keeps the upload time and the camera's path, so a claim
 left by a crash is resumed as it was, in one folder per photographer.
 
-SFTPGo runs with atomic uploads (`SFTPGO_COMMON__UPLOAD_MODE=1`): a file shows up once its transfer is over.
+SFTPGo runs with atomic uploads (`SFTPGO_COMMON__UPLOAD_MODE=1`): a file gets its name once its transfer is over. Until
+then it sits in the same folder as `.sftpgo-upload.<id>.<name>` (since SFTPGo 2.8): never taken, however long the camera
+stalls. One left behind by a crash of SFTPGo is handed over after `ABANDONED_AFTER`, for quarantine.
 """
 
 import logging
 import time
 from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass, replace
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from urllib.parse import unquote
 
 import requests
@@ -29,6 +31,9 @@ log = logging.getLogger("erclair_worker")
 INGEST = "/ingest"
 PROCESSING = "/processing"
 QUARANTINE = "/quarantine"
+
+PARTIAL_PREFIX = ".sftpgo-upload."  # SFTPGo's name for a file being sent; the API skips it too
+ABANDONED_AFTER = timedelta(hours=24)  # without a byte written: far beyond SFTPGo's idle timeout
 
 DIRECTORY = 1 << 31  # the directory bit of a listing's `mode` (Go's fs.ModeDir)
 TOKEN_TTL = 15 * 60  # SFTPGo's tokens last 20 minutes
@@ -55,6 +60,19 @@ class IngestFile:
     @property
     def filename(self) -> str:
         return self.ftp_path.rsplit("/", 1)[-1]
+
+    @property
+    def partial(self) -> bool:
+        """Not (or never) sent in full: SFTPGo has not given it its name."""
+        return self.filename.startswith(PARTIAL_PREFIX)
+
+    def as_named_by_camera(self) -> IngestFile:
+        """The same file under the name the camera gave it, for the import log (`location` does not change)."""
+        if not self.partial:
+            return self
+        folder = self.ftp_path.removesuffix(self.filename)
+        name = self.filename.removeprefix(PARTIAL_PREFIX).partition(".")[2]
+        return replace(self, ftp_path=folder + (name or self.filename))
 
 
 def claim_name(file: IngestFile) -> str:
@@ -147,8 +165,14 @@ class IngestArea:
             yield from found
 
     def uploads(self) -> Iterator[IngestFile]:
-        """Every file cameras have finished sending, account by account."""
-        return self._of_each_account(INGEST, lambda username: self._walk(username, ""))
+        """Every file cameras have finished sending, account by account, and the partial ones they gave up on."""
+        abandoned = datetime.now(UTC) - ABANDONED_AFTER
+        return self._of_each_account(
+            INGEST,
+            lambda username: (
+                f for f in self._walk(username, "") if not f.partial or f.uploaded_at < abandoned
+            ),
+        )
 
     def _walk(self, username: str, folder: str) -> Iterator[IngestFile]:
         for entry in self._list(f"{INGEST}/{username}{folder}"):

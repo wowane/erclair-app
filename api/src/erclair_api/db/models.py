@@ -243,8 +243,9 @@ class ImportEvent(Base):
     ftp_path: Mapped[str] = mapped_column(Text)
     size_bytes: Mapped[int] = mapped_column(BigInteger)  # as uploaded
     outcome: Mapped[ImportOutcome] = mapped_column(Enum(ImportOutcome, name="import_outcome"))
-    # Rejected files: `unsupported` (extension), `mismatch` (content does not match it) or
-    # `excluded` (a valid format the worker is set not to import, WORKER_IMPORT_EXTENSIONS).
+    # Rejected files: `unsupported` (extension), `mismatch` (content does not match it),
+    # `excluded` (a valid format the worker is set not to import, WORKER_IMPORT_EXTENSIONS) or
+    # `incomplete` (the transfer never finished).
     reason: Mapped[str | None] = mapped_column(String(32))
     # Stored files: size after the import preset (smaller when the JPEG was fitted).
     stored_bytes: Mapped[int | None] = mapped_column(BigInteger)

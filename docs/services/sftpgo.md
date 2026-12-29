@@ -23,7 +23,6 @@ These variables belong to SFTPGo, so they keep its names.
     SFTPGO_DATA_PROVIDER__CREATE_DEFAULT_ADMIN=true
     SFTPGO_DATA_PROVIDER__TRACK_QUOTA=1
     SFTPGO_COMMON__UPLOAD_MODE=1
-    SFTPGO_COMMON__TEMP_PATH=/srv/sftpgo/tmp
     SFTPGO_SFTPD__BINDINGS__0__PORT=0
     SFTPGO_HTTPD__BINDINGS__0__ENABLE_WEB_CLIENT=false
     SFTPGO_FTPD__BINDINGS__0__PORT=2121
@@ -44,29 +43,25 @@ These variables belong to SFTPGo, so they keep its names.
 
 No folder setting appears here: the API gives each account its folder of the ingest area (see [API](api.md#ingest-area)).
 
-## Volume and temporary folder
+## Volume
 
-Mount a persistent volume on `/srv/sftpgo` (the user SFTPGo runs as, `1000`, must be able to write it) and create the temporary folder before the server starts:
+Mount a persistent volume on `/srv/sftpgo` (the user SFTPGo runs as, `1000`, must be able to write it):
 
 ```yaml
 services:
   sftpgo:
-    command: ["sh", "-c", "mkdir -p /srv/sftpgo/tmp && exec sftpgo serve"]
     volumes:
       - sftpgo:/srv/sftpgo
 volumes:
   sftpgo:
 ```
 
-The volume holds the ingest area (`API_SFTPGO_DATA_DIR`, default `/srv/sftpgo/erclair`) and the temporary folder. It need not be backed up for the photos that reached the library, but it holds those not imported yet and the quarantine.
+The volume holds the ingest area (`API_SFTPGO_DATA_DIR`, default `/srv/sftpgo/erclair`). It need not be backed up for the photos that reached the library, but it holds those not imported yet and the quarantine.
 
 ## Values to adapt
 
 `SFTPGO_COMMON__UPLOAD_MODE`
 :   Keep `1` (atomic): a file shows up under its name only when its transfer is over, and a failed one is dropped. With SFTPGo's default (`0`), the worker would import files still being sent. `2` keeps failed uploads, so do not use it.
-
-`SFTPGO_COMMON__TEMP_PATH`
-:   Where uploads are written before being renamed. It must exist, be on the same volume as the ingest area (otherwise renaming copies), and lie outside `API_SFTPGO_DATA_DIR`.
 
 `SFTPGO_FTPD__BINDINGS__0__FORCE_PASSIVE_IP`
 :   The public IP address cameras reach. It is announced for data connections.

@@ -81,6 +81,7 @@ def test_a_file_still_being_sent_is_neither_listed_nor_imported(photographer):
         photographer.camera.upload({"DSC00002.JPG": unique_jpeg(2)})
         (photo,) = photographer.wait_for_photos(1)
         assert photo["name"] == "DSC00002.JPG"
+        assert photographer.api.json_call("GET", "/me/space")["pending"] == []
         data.sendall(jpeg[len(jpeg) // 2 :])
         data.close()
         ftp.voidresp()
