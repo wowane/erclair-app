@@ -30,6 +30,12 @@ This documentation is for people who **run, operate or change** erclair.
 
     Start the whole stack on your machine, then [send a first photo](getting-started/first-photo.md).
 
+- :material-server:{ .lg .card-icon } **[Deploy it](deployment/index.md){ .card-link }**
+
+    ---
+
+    Your own instance on a server, with Docker Compose.
+
 - :material-sitemap-outline:{ .lg .card-icon } **[Understand it](architecture/overview.md){ .card-link }**
 
     ---

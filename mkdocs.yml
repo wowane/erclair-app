@@ -87,6 +87,9 @@ nav:
   - Getting started:
       - Local development: getting-started/local-development.md
       - First photo: getting-started/first-photo.md
+  - Deployment:
+      - deployment/index.md
+      - Docker Compose: deployment/docker-compose.md
   - Administration:
       - administration/index.md
       - General: administration/general.md
