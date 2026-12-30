@@ -1,0 +1,55 @@
+# An erclair instance. Copy this folder, then adapt it. Guide: docs/deployment/kustomize.md
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: erclair
+
+resources:
+  - ../../base
+  # Yours: adapt or replace
+  - namespace.yaml
+  - ingress.yaml
+
+images:
+  - name: ghcr.io/wowane/erclair-app/erclair-api
+    newTag: v0.5.1
+  - name: ghcr.io/wowane/erclair-app/erclair-worker
+    newTag: v0.5.1
+  - name: ghcr.io/wowane/erclair-app/erclair-web
+    newTag: v0.5.1
+
+configMapGenerator:
+  # Your instance
+  - name: erclair-settings
+    envs:
+      - config/settings.env
+  # Optional: other variables of each service, merged into those of the base
+  - name: api-config
+    behavior: merge
+    envs:
+      - config/api.env
+  - name: worker-config
+    behavior: merge
+    envs:
+      - config/worker.env
+  - name: web-config
+    behavior: merge
+    envs:
+      - config/web.env
+  - name: sftpgo-config
+    behavior: merge
+    envs:
+      - config/sftpgo.env
+
+# From secrets.env, which is never committed. To manage secrets with your own tool instead, remove this block and
+# create a Secret named erclair-secrets with the same keys.
+secretGenerator:
+  - name: erclair-secrets
+    envs:
+      - secrets.env
+
+# Optional: uncomment `patches:` and what you need
+# patches:
+#   - path: patches/ftps.yaml
+#   - path: patches/ftp-loadbalancer.yaml
+#   - path: patches/storage.yaml

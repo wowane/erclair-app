@@ -82,7 +82,7 @@ Photos show up in their space quickly. Run `make help` to see every command.
 
 > **Real camera?** Put your machine's LAN IP in `API_FTP_PUBLIC_HOST` (`api/.env`), restart with `make down`, then `FTP_PASSIVE_IP=<that IP> make docker`, and follow the in-app camera setup guide.
 
-**On a server?** Follow the [Docker Compose guide](docs/deployment/docker-compose.md).
+**On a server?** Follow the [Docker Compose guide](docs/deployment/docker-compose.md), or the [Kubernetes guide](docs/deployment/kustomize.md).
 
 More in [Local development](docs/getting-started/local-development.md): working on the code, local addresses, e-mails, reset.
 

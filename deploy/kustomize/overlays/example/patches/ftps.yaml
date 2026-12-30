@@ -1,0 +1,26 @@
+# FTPS, with a certificate valid for FTP_HOST in the TLS Secret erclair-ftp-tls.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sftpgo
+spec:
+  template:
+    spec:
+      containers:
+        - name: sftpgo
+          env:
+            - name: SFTPGO_FTPD__CERTIFICATE_FILE
+              value: /etc/sftpgo/tls/tls.crt
+            - name: SFTPGO_FTPD__CERTIFICATE_KEY_FILE
+              value: /etc/sftpgo/tls/tls.key
+            - name: SFTPGO_FTPD__BINDINGS__0__TLS_MODE
+              value: "0"  # 0: each camera chooses. 1: plain FTP is refused
+          # The whole folder, never a subPath: a renewed certificate would not reach the pod
+          volumeMounts:
+            - name: tls
+              mountPath: /etc/sftpgo/tls
+              readOnly: true
+      volumes:
+        - name: tls
+          secret:
+            secretName: erclair-ftp-tls

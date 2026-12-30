@@ -90,6 +90,7 @@ nav:
   - Deployment:
       - deployment/index.md
       - Docker Compose: deployment/docker-compose.md
+      - Kubernetes (Kustomize): deployment/kustomize.md
   - Administration:
       - administration/index.md
       - General: administration/general.md

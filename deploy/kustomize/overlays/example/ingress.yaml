@@ -1,0 +1,21 @@
+# HTTPS for the web app. Adapt it to your ingress controller, or replace it (HTTPRoute…).
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: erclair
+spec:
+  rules:
+    - host: photos.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: web
+                port:
+                  name: http
+  tls:
+    - hosts:
+        - photos.example.com
+      secretName: erclair-tls

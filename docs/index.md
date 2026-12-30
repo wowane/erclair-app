@@ -34,7 +34,7 @@ This documentation is for people who **run, operate or change** erclair.
 
     ---
 
-    Your own instance on a server, with Docker Compose.
+    Your own instance, with Docker Compose or on Kubernetes.
 
 - :material-sitemap-outline:{ .lg .card-icon } **[Understand it](architecture/overview.md){ .card-link }**
 

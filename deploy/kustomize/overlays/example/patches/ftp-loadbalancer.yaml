@@ -1,0 +1,8 @@
+# Cameras reach a load balancer instead of a node. In config/settings.env: FTP_PORT=2121, and FTP_PASSIVE_IP is the load
+# balancer's address.
+apiVersion: v1
+kind: Service
+metadata:
+  name: sftpgo-ftp
+spec:
+  type: LoadBalancer

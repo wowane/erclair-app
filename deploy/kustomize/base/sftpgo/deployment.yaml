@@ -1,0 +1,88 @@
+# The FTP server cameras upload to. Optional patches in the example overlay: FTPS, load balancer, storage.
+# One replica: the uploads are on its volume.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sftpgo
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: sftpgo
+  template:
+    metadata:
+      labels:
+        app: sftpgo
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9103"
+        prometheus.io/path: /metrics
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        fsGroup: 1000  # the image's user writes the volume
+      containers:
+        - name: sftpgo
+          image: drakkan/sftpgo:v2.8.0-alpine
+          ports:
+            - name: ftp
+              containerPort: 2121
+            - name: http
+              containerPort: 8080
+            - name: metrics
+              containerPort: 9103
+          envFrom:
+            - configMapRef:
+                name: sftpgo-config
+          env:
+            - name: SFTPGO_DATA_PROVIDER__HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: erclair-settings
+                  key: DB_HOST
+            - name: SFTPGO_DATA_PROVIDER__PORT
+              valueFrom:
+                configMapKeyRef:
+                  name: erclair-settings
+                  key: DB_PORT
+            - name: SFTPGO_DATA_PROVIDER__NAME
+              valueFrom:
+                configMapKeyRef:
+                  name: erclair-settings
+                  key: DB_NAME
+            - name: SFTPGO_DATA_PROVIDER__PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: erclair-secrets
+                  key: SFTPGO_DB_PASSWORD
+            - name: SFTPGO_DEFAULT_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: erclair-secrets
+                  key: SFTPGO_ADMIN_PASSWORD
+            - name: SFTPGO_FTPD__BINDINGS__0__FORCE_PASSIVE_IP
+              valueFrom:
+                configMapKeyRef:
+                  name: erclair-settings
+                  key: FTP_PASSIVE_IP
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 5
+          volumeMounts:
+            - name: data
+              mountPath: /srv/sftpgo
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 512Mi
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: sftpgo-data

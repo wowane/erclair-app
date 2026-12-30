@@ -1,0 +1,20 @@
+# erclair's services: web, API, worker and the FTP server (SFTPGo). Nothing to edit here: an overlay gives the settings and the secrets.
+# Example: ../overlays/example. Guide: docs/deployment/kustomize.md
+#
+# An overlay must provide the ConfigMap erclair-settings and the Secret erclair-secrets. PostgreSQL, the S3 storage
+# and the Ingress are not included: bring your own.
+# Do not add a namePrefix: the published web image reaches the API as http://api:5000.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# One folder per service. Its config.env holds the variables that do not depend on the instance; an overlay adds or
+# replaces any of them with `behavior: merge`.
+resources:
+  - api
+  - worker
+  - web
+  - sftpgo
+
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: erclair

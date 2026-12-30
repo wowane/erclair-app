@@ -1,0 +1,171 @@
+# One replica: the database migrations run when the container starts.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: api
+  template:
+    metadata:
+      labels:
+        app: api
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9101"
+        prometheus.io/path: /metrics
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      nodeSelector:
+        kubernetes.io/arch: amd64  # the published images do not support ARM
+      containers:
+        - name: api
+          image: ghcr.io/wowane/erclair-app/erclair-api
+          ports:
+            - name: http
+              containerPort: 5000
+            - name: metrics
+              containerPort: 9101
+          envFrom:
+            - configMapRef:
+                name: api-config
+          env:
+            # Declared first, so that $(DB_*) expands in the URL below
+            - name: DB_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: erclair-settings
+                  key: DB_HOST
+            - name: DB_PORT
+              valueFrom:
+                configMapKeyRef:
+                  name: erclair-settings
+                  key: DB_PORT
+            - name: DB_NAME
+              valueFrom:
+                configMapKeyRef:
+                  name: erclair-settings
+                  key: DB_NAME
+            - name: DB_USER
+              valueFrom:
+                configMapKeyRef:
+                  name: erclair-settings
+                  key: DB_USER
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: erclair-secrets
+                  key: DB_PASSWORD
+            - name: API_DATABASE_URL
+              value: postgresql+psycopg://$(DB_USER):$(DB_PASSWORD)@$(DB_HOST):$(DB_PORT)/$(DB_NAME)
+            - name: API_PUBLIC_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: erclair-settings
+                  key: PUBLIC_URL
+            - name: API_FTP_PUBLIC_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: erclair-settings
+                  key: FTP_HOST
+            - name: API_FTP_PUBLIC_PORT
+              valueFrom:
+                configMapKeyRef:
+                  name: erclair-settings
+                  key: FTP_PORT
+            - name: API_S3_ENDPOINT
+              valueFrom:
+                configMapKeyRef:
+                  name: erclair-settings
+                  key: S3_ENDPOINT
+            - name: API_S3_PUBLIC_ENDPOINT
+              valueFrom:
+                configMapKeyRef:
+                  name: erclair-settings
+                  key: S3_PUBLIC_ENDPOINT
+            - name: API_S3_REGION
+              valueFrom:
+                configMapKeyRef:
+                  name: erclair-settings
+                  key: S3_REGION
+            - name: API_S3_LIBRARY_BUCKET
+              valueFrom:
+                configMapKeyRef:
+                  name: erclair-settings
+                  key: S3_BUCKET
+            - name: API_S3_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  name: erclair-secrets
+                  key: S3_API_ACCESS_KEY
+            - name: API_S3_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: erclair-secrets
+                  key: S3_API_SECRET_KEY
+            - name: API_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: erclair-secrets
+                  key: SECRET_KEY
+            - name: API_ADMIN_LOGIN
+              valueFrom:
+                secretKeyRef:
+                  name: erclair-secrets
+                  key: ADMIN_LOGIN
+            - name: API_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: erclair-secrets
+                  key: ADMIN_PASSWORD
+            - name: API_SFTPGO_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: erclair-secrets
+                  key: SFTPGO_ADMIN_PASSWORD
+            - name: API_SFTPGO_SERVICE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: erclair-secrets
+                  key: SFTPGO_SERVICE_PASSWORD
+            # Only when e-mail is configured by variables rather than in the admin
+            - name: API_SMTP_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: erclair-secrets
+                  key: SMTP_PASSWORD
+                  optional: true
+            - name: API_MAIL_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: erclair-secrets
+                  key: MAIL_API_KEY
+                  optional: true
+          # Up to 10 minutes for the migrations
+          startupProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 5
+            failureThreshold: 120
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 10
+          # Not /api/health: restarting the API would not bring the database back
+          livenessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 15
+          resources:
+            requests:
+              cpu: 100m
+              memory: 192Mi
+            limits:
+              memory: 512Mi

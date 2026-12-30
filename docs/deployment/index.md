@@ -8,6 +8,7 @@ Run your own erclair instance on a server.
 | Method | For |
 |---|---|
 | [Docker Compose](docker-compose.md) | Everything on one server |
+| [Kubernetes with Kustomize](kustomize.md) | An existing cluster, with your own PostgreSQL and S3 storage |
 
 To try erclair on your own machine, see [Local development](../getting-started/local-development.md) instead. For any other setup, the [services](../services/index.md) pages list what each one needs.
 
@@ -16,6 +17,6 @@ To try erclair on your own machine, see [Local development](../getting-started/l
 | Who connects | To | Ports |
 |---|---|---|
 | Browsers | The web app and the photos (S3), over HTTPS | 443, and 80 to redirect |
-| Cameras | The FTP server | 2121, and 50000 to 50010 for the transfers |
+| Cameras | The FTP server | 2121, and 50000 to 50010 for the transfers. [Other ports](kustomize.md#how-cameras-reach-it) on Kubernetes |
 
 Everything else stays private: the API, the worker, PostgreSQL and SFTPGo's HTTP port.
