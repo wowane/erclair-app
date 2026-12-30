@@ -1,0 +1,63 @@
+# Public: the cameras. FTP does not go through an Ingress.
+# SFTPGo announces the passive port it listens on, so port, targetPort and nodePort must be the same number.
+apiVersion: v1
+kind: Service
+metadata:
+  name: sftpgo-ftp
+spec:
+  # Cameras connect to the node that runs SFTPGo, on FTP_PORT=30021
+  type: NodePort
+  # Keeps the camera's address: SFTPGo only accepts a transfer that comes from the same one as its session. Other nodes
+  # do not answer
+  externalTrafficPolicy: Local
+  selector:
+    app: sftpgo
+  ports:
+    - name: ftp
+      port: 2121
+      targetPort: ftp
+      nodePort: 30021
+    - name: pasv-0
+      port: 30000
+      targetPort: 30000
+      nodePort: 30000
+    - name: pasv-1
+      port: 30001
+      targetPort: 30001
+      nodePort: 30001
+    - name: pasv-2
+      port: 30002
+      targetPort: 30002
+      nodePort: 30002
+    - name: pasv-3
+      port: 30003
+      targetPort: 30003
+      nodePort: 30003
+    - name: pasv-4
+      port: 30004
+      targetPort: 30004
+      nodePort: 30004
+    - name: pasv-5
+      port: 30005
+      targetPort: 30005
+      nodePort: 30005
+    - name: pasv-6
+      port: 30006
+      targetPort: 30006
+      nodePort: 30006
+    - name: pasv-7
+      port: 30007
+      targetPort: 30007
+      nodePort: 30007
+    - name: pasv-8
+      port: 30008
+      targetPort: 30008
+      nodePort: 30008
+    - name: pasv-9
+      port: 30009
+      targetPort: 30009
+      nodePort: 30009
+    - name: pasv-10
+      port: 30010
+      targetPort: 30010
+      nodePort: 30010

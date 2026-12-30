@@ -1,0 +1,10 @@
+# The volume of the uploads not imported yet. Choose before the first start.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: sftpgo-data
+spec:
+  storageClassName: my-storage-class
+  resources:
+    requests:
+      storage: 50Gi

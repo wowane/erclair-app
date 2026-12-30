@@ -1,0 +1,101 @@
+# Exactly one replica, never two at once (hence Recreate): two workers would process the same files.
+# No Service: nothing connects to it.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: worker
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: worker
+  template:
+    metadata:
+      labels:
+        app: worker
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9102"
+        prometheus.io/path: /metrics
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      nodeSelector:
+        kubernetes.io/arch: amd64  # the published images do not support ARM
+      terminationGracePeriodSeconds: 60  # it finishes the current file
+      containers:
+        - name: worker
+          image: ghcr.io/wowane/erclair-app/erclair-worker
+          ports:
+            - name: metrics
+              containerPort: 9102
+          envFrom:
+            - configMapRef:
+                name: worker-config
+          env:
+            # Declared first, so that $(DB_*) expands in the URL below
+            - name: DB_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: erclair-settings
+                  key: DB_HOST
+            - name: DB_PORT
+              valueFrom:
+                configMapKeyRef:
+                  name: erclair-settings
+                  key: DB_PORT
+            - name: DB_NAME
+              valueFrom:
+                configMapKeyRef:
+                  name: erclair-settings
+                  key: DB_NAME
+            - name: DB_USER
+              valueFrom:
+                configMapKeyRef:
+                  name: erclair-settings
+                  key: DB_USER
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: erclair-secrets
+                  key: DB_PASSWORD
+            - name: WORKER_DATABASE_URL
+              value: postgresql://$(DB_USER):$(DB_PASSWORD)@$(DB_HOST):$(DB_PORT)/$(DB_NAME)
+            - name: WORKER_SFTPGO_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: erclair-secrets
+                  key: SFTPGO_SERVICE_PASSWORD
+            - name: WORKER_S3_ENDPOINT
+              valueFrom:
+                configMapKeyRef:
+                  name: erclair-settings
+                  key: S3_ENDPOINT
+            - name: WORKER_S3_REGION
+              valueFrom:
+                configMapKeyRef:
+                  name: erclair-settings
+                  key: S3_REGION
+            - name: WORKER_S3_LIBRARY_BUCKET
+              valueFrom:
+                configMapKeyRef:
+                  name: erclair-settings
+                  key: S3_BUCKET
+            - name: WORKER_S3_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  name: erclair-secrets
+                  key: S3_WORKER_ACCESS_KEY
+            - name: WORKER_S3_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: erclair-secrets
+                  key: S3_WORKER_SECRET_KEY
+          resources:
+            requests:
+              cpu: 200m
+              memory: 256Mi
+            limits:
+              memory: 1Gi

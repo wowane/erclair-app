@@ -1,0 +1,12 @@
+# What cameras uploaded and the worker has not imported yet, on the default StorageClass. A camera told "transfer complete" does not send the
+# file again: size it for the longest worker outage to ride out.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: sftpgo-data
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 20Gi

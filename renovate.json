@@ -3,6 +3,9 @@
   "extends": [
     "config:recommended"
   ],
+  "kubernetes": {
+    "managerFilePatterns": ["/^deploy/kustomize/.+\\.yaml$/"]
+  },
   "customManagers": [
     {
       "customType": "regex",
