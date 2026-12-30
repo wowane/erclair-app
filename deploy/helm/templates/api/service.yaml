@@ -1,0 +1,14 @@
+# The published web image reaches the API as http://api:5000: this name cannot follow the release name.
+apiVersion: v1
+kind: Service
+metadata:
+  name: api
+  labels:
+    {{- include "erclair.labels" (dict "root" . "component" "api") | nindent 4 }}
+spec:
+  selector:
+    {{- include "erclair.selectorLabels" (dict "root" . "component" "api") | nindent 4 }}
+  ports:
+    - name: http
+      port: 5000
+      targetPort: http

@@ -1,0 +1,20 @@
+erclair is starting in the namespace {{ .Release.Namespace }}:
+
+  kubectl -n {{ .Release.Namespace }} get pods
+
+Then open {{ .Values.api.env.API_PUBLIC_URL }} and sign in as the administrator. Administration > Status shows whether every service answers.
+{{- if not .Values.tls.enabled }}
+
+TLS is off: passwords, sessions and photos travel unencrypted. Keep this instance on a trusted network.
+{{- end }}
+{{- if not (or .Values.web.ingress.enabled .Values.web.httpRoute.enabled) }}
+
+No Ingress was created: route {{ .Values.api.env.API_PUBLIC_URL }} to the Service {{ include "erclair.fullname" . }}-web, port {{ .Values.web.service.port }}.
+{{- end }}
+{{- if .Values.sftpgo.enabled }}
+
+Cameras connect to {{ .Values.api.env.API_FTP_PUBLIC_HOST }}, port {{ .Values.api.env.API_FTP_PUBLIC_PORT }}. Open this port and {{ int .Values.sftpgo.ftpService.passivePorts.start }}-{{ int .Values.sftpgo.ftpService.passivePorts.end }} in your firewall.
+{{- if not .Values.sftpgo.tls.secretName }}
+FTP passwords and photos travel unencrypted: set sftpgo.tls.secretName to offer FTPS.
+{{- end }}
+{{- end }}

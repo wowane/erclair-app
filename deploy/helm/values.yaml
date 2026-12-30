@@ -1,0 +1,446 @@
+# erclair on Kubernetes. Guide: docs/deployment/helm.md
+#
+# Deployed: the web app, the API, the worker and SFTPGo (sftpgo.enabled). PostgreSQL (postgres.enabled) and the S3
+# storage (seaweedfs.enabled) are off by default: bring your own, or turn them on. Example of a typical instance:
+# examples/all-in-one.yaml.
+# Each service is configured by its own variables, in its `env`: they go in its ConfigMap (reference: docs/services).
+# Those marked "required" stop the installation when they are empty.
+#
+# Each service also has its own `secret`. For each one, either:
+#   existingSecret  a Secret in the same namespace, from any tool (External Secrets, Sealed Secrets, SOPS, Vault…), with
+#                   the keys listed under `values`. What `values` contains is then ignored. Several services can name
+#                   the same Secret: each pod only gets its own keys
+#   values          the chart creates the Secret <release>-<service>. Never commit these values
+# and, with one or the other:
+#   refs            single keys read from other Secrets, whatever their name there:
+#                   DB_PASSWORD: {name: my-database, key: password}
+# The database passwords and the S3 keys are not needed with postgres.enabled and seaweedfs.enabled: the chart generates
+# them (postgres.generateSecret, seaweedfs.generateSecret).
+
+nameOverride: ""
+fullnameOverride: ""
+
+# The three erclair images. Each service can replace the registry and the tag in its own `image`
+image:
+  # Your mirror or private registry: registry.example.com
+  registry: ghcr.io
+  # Empty: the release in Chart.yaml (appVersion)
+  tag: ""
+  pullPolicy: IfNotPresent
+
+# [{name: my-registry}]
+imagePullSecrets: []
+
+# false: the web app and the photos are served over plain HTTP. Passwords, sessions and photos then travel unencrypted:
+# only for a trusted network or a trial. API_PUBLIC_URL starts with http://
+# Leave it true when a load balancer or a proxy holds the certificate: see web.ingress.tls.enabled.
+# FTPS is separate: sftpgo.tls
+tls:
+  enabled: true
+
+api:
+  image:
+    registry: ""
+    repository: wowane/erclair-app/erclair-api
+    tag: ""
+  # Any variable of docs/services/api.md. Nothing secret here
+  env:
+    # Address of the web app, as people open it: https://photos.example.com (required)
+    API_PUBLIC_URL: ""
+    # Empty: true, or false with tls.enabled=false
+    API_COOKIE_SECURE: ""
+    # Your PostgreSQL (required, empty with postgres.enabled): postgresql+psycopg://erclair:$(DB_PASSWORD)@postgres.example.com:5432/erclair
+    # Keep $(DB_PASSWORD) as it is: the pod replaces it with the secret
+    API_DATABASE_URL: ""
+    # What photographers type in their camera (host required). The port is the one of sftpgo.ftpService:
+    # its nodePort, or its port with a LoadBalancer
+    API_FTP_PUBLIC_HOST: ""
+    API_FTP_PUBLIC_PORT: "30021"
+    # Your S3 storage, without the bucket name: as the pods reach it, then as browsers do (both required, empty with
+    # seaweedfs.enabled)
+    API_S3_ENDPOINT: ""
+    API_S3_PUBLIC_ENDPOINT: ""
+    API_S3_REGION: us-east-1
+    API_S3_LIBRARY_BUCKET: erclair-library
+    # SFTPGo's HTTP API. Empty: the SFTPGo of this chart. Required with sftpgo.enabled=false
+    API_SFTPGO_URL: ""
+    API_SFTPGO_ADMIN_USER: admin
+    # The administrator of the web app
+    API_ADMIN_LOGIN: admin
+  secret:
+    existingSecret: ""
+    refs: {}
+    values:
+      # The password of API_ADMIN_LOGIN
+      API_ADMIN_PASSWORD: ""
+      # Do not change it once erclair has started
+      API_SECRET_KEY: ""
+      # Replaces $(DB_PASSWORD) in API_DATABASE_URL: percent-encode special characters. Not with postgres.enabled
+      DB_PASSWORD: ""
+      # Not with seaweedfs.enabled
+      API_S3_ACCESS_KEY_ID: ""
+      API_S3_SECRET_ACCESS_KEY: ""
+      # The administrator of SFTPGo: the same as SFTPGO_DEFAULT_ADMIN_PASSWORD
+      API_SFTPGO_ADMIN_PASSWORD: ""
+      # The account the API creates in SFTPGo for the worker: the same as WORKER_SFTPGO_PASSWORD
+      API_SFTPGO_SERVICE_PASSWORD: ""
+      # Optional: e-mail, when it is configured in `env` rather than in the admin
+      API_SMTP_PASSWORD: ""
+      API_MAIL_API_KEY: ""
+  # On the Deployment, then on its pods
+  labels: {}
+  annotations: {}
+  podLabels: {}
+  podAnnotations: {}
+  podSecurityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    runAsGroup: 1000
+    seccompProfile:
+      type: RuntimeDefault
+  securityContext:
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop: [ALL]
+  resources:
+    requests:
+      cpu: 100m
+      memory: 192Mi
+    limits:
+      memory: 512Mi
+
+worker:
+  image:
+    registry: ""
+    repository: wowane/erclair-app/erclair-worker
+    tag: ""
+  # Any variable of docs/services/worker.md. Nothing secret here
+  env:
+    # The API's database, without +psycopg (required, empty with postgres.enabled):
+    # postgresql://erclair:$(DB_PASSWORD)@postgres.example.com:5432/erclair
+    WORKER_DATABASE_URL: ""
+    # The API's S3 storage and bucket (endpoint required, empty with seaweedfs.enabled)
+    WORKER_S3_ENDPOINT: ""
+    WORKER_S3_REGION: us-east-1
+    WORKER_S3_LIBRARY_BUCKET: erclair-library
+    # Empty: the SFTPGo of this chart. Required with sftpgo.enabled=false
+    WORKER_SFTPGO_URL: ""
+  secret:
+    existingSecret: ""
+    refs: {}
+    values:
+      # The same as the API's. Not with postgres.enabled
+      DB_PASSWORD: ""
+      # Its own S3 keys, or the API's. Not with seaweedfs.enabled
+      WORKER_S3_ACCESS_KEY_ID: ""
+      WORKER_S3_SECRET_ACCESS_KEY: ""
+      # The same as API_SFTPGO_SERVICE_PASSWORD
+      WORKER_SFTPGO_PASSWORD: ""
+  labels: {}
+  annotations: {}
+  podLabels: {}
+  podAnnotations: {}
+  podSecurityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    runAsGroup: 1000
+    seccompProfile:
+      type: RuntimeDefault
+  securityContext:
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop: [ALL]
+  resources:
+    requests:
+      cpu: 200m
+      memory: 256Mi
+    limits:
+      memory: 1Gi
+
+web:
+  image:
+    registry: ""
+    repository: wowane/erclair-app/erclair-web
+    tag: ""
+  # Only the web app can be scaled
+  replicas: 1
+  # Any variable of docs/services/web.md. The web app has no secret
+  env:
+    # The published image is built for this address: do not change it
+    WEB_API_URL: http://api:5000
+  service:
+    # NodePort for the cloud controllers that require it
+    type: ClusterIP
+    port: 3000
+    annotations: {}
+  # Public: the web app, over HTTPS (HTTP with tls.enabled=false)
+  ingress:
+    enabled: false
+    # Empty: the host of api.env.API_PUBLIC_URL
+    host: ""
+    # Empty: the cluster's default (Traefik on k3s). Others: nginx, alb, gce…
+    className: ""
+    # What your controller or cert-manager needs
+    annotations: {}
+    path: /
+    # ImplementationSpecific for some cloud controllers
+    pathType: Prefix
+    tls:
+      # false when the certificate is held elsewhere (load balancer annotations). Always off with tls.enabled=false
+      enabled: true
+      # Empty: <release>-tls. You provide it, or cert-manager does
+      secretName: ""
+  # The same with the Gateway API, instead of the Ingress
+  httpRoute:
+    enabled: false
+    annotations: {}
+    # [{name: my-gateway, namespace: gateways}]
+    parentRefs: []
+    # Empty: the host of api.env.API_PUBLIC_URL
+    hostnames: []
+  labels: {}
+  annotations: {}
+  podLabels: {}
+  podAnnotations: {}
+  podSecurityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    seccompProfile:
+      type: RuntimeDefault
+  securityContext:
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop: [ALL]
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 512Mi
+
+# SFTPGo, the FTP server cameras upload to
+sftpgo:
+  # true: this chart deploys it. false: use one you already run (API_SFTPGO_URL and WORKER_SFTPGO_URL)
+  enabled: true
+  image:
+    registry: docker.io
+    repository: drakkan/sftpgo
+    tag: v2.8.0-alpine
+  # Any variable of SFTPGo. What erclair relies on is already set (templates/_env.tpl). Nothing secret here
+  env:
+    # IPv4 address cameras reach: the node's, or the load balancer's (required)
+    SFTPGO_FTPD__BINDINGS__0__FORCE_PASSIVE_IP: ""
+    # The same PostgreSQL as the API (host required, empty with postgres.enabled), where SFTPGo
+    # keeps its accounts in its own schema
+    SFTPGO_DATA_PROVIDER__HOST: ""
+    SFTPGO_DATA_PROVIDER__PORT: "5432"
+    SFTPGO_DATA_PROVIDER__NAME: erclair
+    SFTPGO_DATA_PROVIDER__USERNAME: sftpgo
+    # 1: the database requires TLS
+    SFTPGO_DATA_PROVIDER__SSLMODE: "0"
+    # The same as API_SFTPGO_ADMIN_USER
+    SFTPGO_DEFAULT_ADMIN_USERNAME: admin
+  secret:
+    existingSecret: ""
+    refs: {}
+    values:
+      # The password of the PostgreSQL role `sftpgo`. Not with postgres.enabled
+      SFTPGO_DATA_PROVIDER__PASSWORD: ""
+      # The same as API_SFTPGO_ADMIN_PASSWORD
+      SFTPGO_DEFAULT_ADMIN_PASSWORD: ""
+
+  # Public: the cameras. FTP does not go through an Ingress
+  ftpService:
+    # NodePort: cameras connect to the node. LoadBalancer: to its address
+    type: NodePort
+    port: 2121
+    # With NodePort only
+    nodePort: 30021
+    # Transfers. The same numbers inside and outside, so within the cluster's NodePort range (30000-32767) with NodePort
+    passivePorts:
+      start: 30000
+      end: 30010
+    annotations: {}
+    loadBalancerClass: ""
+    # Local keeps the camera's address, which SFTPGo checks on each transfer
+    externalTrafficPolicy: Local
+
+  # FTPS. Without it, the FTP password and the photos travel unencrypted
+  tls:
+    # TLS Secret with a certificate valid for API_FTP_PUBLIC_HOST. Empty: plain FTP
+    secretName: ""
+    # 0: each camera chooses. 1: plain FTP is refused
+    mode: 0
+
+  # The uploads not imported yet. Choose before the first start
+  persistence:
+    # A claim of yours. The values below are then ignored
+    existingClaim: ""
+    # Empty: the cluster's default (local-path on k3s). "-": none, to bind a volume created by hand
+    storageClass: ""
+    # Name of an existing PersistentVolume to bind
+    volumeName: ""
+    accessModes:
+      - ReadWriteOnce
+    # A camera does not send a file again: size it for the longest worker outage to ride out
+    size: 20Gi
+    annotations: {}
+    # Keep the claim when the release is uninstalled
+    retain: true
+
+  labels: {}
+  annotations: {}
+  podLabels: {}
+  podAnnotations: {}
+  podSecurityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    # That user writes the volume
+    fsGroup: 1000
+    seccompProfile:
+      type: RuntimeDefault
+  securityContext:
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop: [ALL]
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 512Mi
+  # Added to the nodeSelector below, to pin the node cameras connect to
+  nodeSelector: {}
+
+# PostgreSQL, on this cluster. Every value of the chart: https://github.com/groundhog2k/helm-charts/tree/master/charts/postgres
+postgres:
+  enabled: false
+  # true: the chart creates the Secret erclair-postgres with random passwords, and keeps them from then on.
+  # false: you provide it, with letters and digits only: POSTGRES_PASSWORD (the administrator, that no service of erclair
+  # reads), DB_PASSWORD and SFTPGO_DB_PASSWORD (the roles of erclair and of SFTPGo). Needed with Argo CD, or any tool
+  # that renders the chart without access to the cluster: it would generate new passwords each time
+  generateSecret: true
+  fullnameOverride: erclair-postgres
+  image:
+    # Do not change the major version alone: the data has to be migrated first
+    tag: 19-trixie
+  settings:
+    existingSecret: erclair-postgres
+    superuserPassword:
+      secretKey: POSTGRES_PASSWORD
+  # The passwords of the two roles below. The API, the worker and SFTPGo read them from here too
+  env:
+    - name: DB_PASSWORD
+      valueFrom: {secretKeyRef: {name: erclair-postgres, key: DB_PASSWORD}}
+    - name: SFTPGO_DB_PASSWORD
+      valueFrom: {secretKeyRef: {name: erclair-postgres, key: SFTPGO_DB_PASSWORD}}
+  # Runs once, on an empty volume. As scripts/postgres/init.sh: the role sftpgo only reaches its own schema
+  customScripts:
+    10-erclair.sh: |
+      #!/bin/sh
+      set -eu
+      psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d postgres <<'SQL'
+      \getenv password DB_PASSWORD
+      CREATE ROLE erclair LOGIN PASSWORD :'password';
+      CREATE DATABASE erclair OWNER erclair;
+      SQL
+      [ -n "${SFTPGO_DB_PASSWORD:-}" ] || exit 0
+      psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d erclair <<'SQL'
+      \getenv password SFTPGO_DB_PASSWORD
+      CREATE ROLE sftpgo LOGIN PASSWORD :'password';
+      CREATE SCHEMA sftpgo AUTHORIZATION sftpgo;
+      ALTER ROLE sftpgo SET search_path = sftpgo;
+      GRANT CONNECT ON DATABASE erclair TO sftpgo;
+      REVOKE ALL ON SCHEMA public FROM sftpgo;
+      SQL
+  # The volume stays when the release is uninstalled
+  storage:
+    # Empty: the cluster's default
+    className: ""
+    requestedSize: 10Gi
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 1Gi
+
+# S3 storage, on this cluster. Every value of the chart: https://github.com/seaweedfs/seaweedfs/tree/master/k8s/charts/seaweedfs
+seaweedfs:
+  enabled: false
+  # As postgres.generateSecret, for the Secret erclair-seaweedfs: API_ACCESS_KEY, API_SECRET_KEY, WORKER_ACCESS_KEY and
+  # WORKER_SECRET_KEY
+  generateSecret: true
+  fullnameOverride: erclair-seaweedfs
+  global:
+    seaweedfs:
+      createClusterRole: false
+      automountServiceAccountToken: false
+  master:
+    enabled: false
+  volume:
+    enabled: false
+  filer:
+    enabled: false
+  allInOne:
+    enabled: true
+    # The account of this chart, which gets no Kubernetes token (automountServiceAccountToken above)
+    serviceAccountName: seaweedfs
+    affinity: ""
+    s3:
+      enabled: true
+      enableAuth: true
+      # The chart creates it: one identity for the API, one for the worker, none may create a bucket
+      existingConfigSecret: erclair-seaweedfs-identities
+      # The same as API_S3_LIBRARY_BUCKET and WORKER_S3_LIBRARY_BUCKET
+      createBuckets:
+        - name: erclair-library
+    # The API and the worker read their keys from here too
+    secretExtraEnvironmentVars:
+      S3_API_ACCESS_KEY: {secretKeyRef: {name: erclair-seaweedfs, key: API_ACCESS_KEY}}
+      S3_API_SECRET_KEY: {secretKeyRef: {name: erclair-seaweedfs, key: API_SECRET_KEY}}
+      S3_WORKER_ACCESS_KEY: {secretKeyRef: {name: erclair-seaweedfs, key: WORKER_ACCESS_KEY}}
+      S3_WORKER_SECRET_KEY: {secretKeyRef: {name: erclair-seaweedfs, key: WORKER_SECRET_KEY}}
+    # Your photos
+    data:
+      type: persistentVolumeClaim
+      # Empty: the cluster's default
+      storageClass: ""
+      size: 100Gi
+      annotations:
+        # Keep the photos when the release is uninstalled
+        helm.sh/resource-policy: keep
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        cpu: null
+        memory: 2Gi
+  s3:
+    # Browsers load the photos from here, over HTTPS (HTTP with tls.enabled=false)
+    ingress:
+      enabled: true
+      # Cannot be empty: this chart does not use the cluster's default
+      className: traefik
+      # s3.example.com (required)
+      host: ""
+      annotations: {}
+      # [{secretName: erclair-s3-tls, hosts: [s3.example.com]}]
+      tls: []
+
+# For every service: labels on all the objects and pods, annotations on the Deployments (reloader.stakater.com/auto: "true"…)
+commonLabels: {}
+deploymentAnnotations: {}
+
+# For every pod
+nodeSelector:
+  # The published images do not support ARM
+  kubernetes.io/arch: amd64
+tolerations: []
+affinity: {}
+
+# Other objects to install with the release: ExternalSecret, SealedSecret, PersistentVolume, Certificate…
+# Installed as they are, so the templates of External Secrets survive. Write one as a text block (- |) to use Helm's:
+# {{ .Release.Name }}
+extraObjects: []

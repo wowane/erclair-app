@@ -20,7 +20,7 @@ scripts/   Infrastructure helpers, simulated camera, demo data, screenshots
 
 ```bash
 make help          # the main targets
-make lint          # ruff, ty, web type check, Biome, hadolint
+make lint          # ruff, ty, web type check, Biome, hadolint, helm
 make fmt           # fix formatting and what can be fixed
 make test          # unit and integration tests, in containers
 make e2e           # end-to-end tests
@@ -68,7 +68,7 @@ GitHub Actions runs `.github/workflows/ci.yml`, which chains one workflow per st
 
 | Stage | Workflow | What it does | Runs on |
 |---|---|---|---|
-| Quality | `quality.yml` | ruff, ty, hadolint, web types and Biome, strict build of this documentation | Pull requests, `main` |
+| Quality | `quality.yml` | ruff, ty, hadolint, helm, web types and Biome, strict build of this documentation | Pull requests, `main` |
 | Test | `test.yml` | Unit and integration tests of the API, tests of the worker and the web app; starts once Quality has passed | Pull requests, `main` |
 | Gate | `ci.yml` | Succeeds only if Quality and Test did: the status check to require on `main` | Pull requests, `main` |
 | Review | `review.yml` | Claude reviews the changes, on the side | Pull requests |

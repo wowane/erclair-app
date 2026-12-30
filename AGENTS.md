@@ -18,7 +18,7 @@ web/      Next.js UI only: no business logic, no DB, S3 or SFTPGo access. Read w
 api/      Flask API: all business logic; owns the DB schema (Alembic, api/migrations).
 worker/   Python ingest worker: validates, stores, derives. Separate image.
 e2e/      pytest + Playwright against a running stack.
-deploy/   docker-compose/ (one server, published images), kustomize/ (Kubernetes: base = web, API, worker, SFTPGo; an instance's settings in overlays/example), guides in docs/deployment/; monitoring/ (alerts, infra and product Grafana dashboards, metric catalog).
+deploy/   docker-compose/ (one server, published images), kustomize/ (Kubernetes: base = web, API, worker, SFTPGo; an instance's settings in overlays/example), helm/ (chart for the same services, whose Secrets and certificates come from the cluster's own tools; optional PostgreSQL and SeaweedFS as external subcharts, with generated passwords), guides in docs/deployment/; monitoring/ (alerts, infra and product Grafana dashboards, metric catalog).
 docs/     MkDocs site (`make docs`; `docs/Dockerfile` serves it with nginx, built from the root), screenshots/.
 scripts/  infrastructure helpers (postgres/, seaweedfs/), fake camera, sample photos, demo data and README screenshots.
 .github/  CI: ci.yml chains one reusable workflow per stage (quality, test, review, build, release); `Gate` is the required check, the Claude review never blocks.
@@ -100,8 +100,8 @@ library bucket
 - Destructive actions always go through a confirmation dialog.
 
 **Secrets**
-- Never commit secrets, and never read, print or paste the values of an app's `.env` (`api/.env`, `worker/.env`, `web/.env`, the `*.env` of `deploy/`, or any `.env.*` except `.env.example`): this includes `cat`, `grep`, `source` or echoing variables. To check configuration, read the `.env.example` or list names only (`cut -d= -f1 api/.env`).
-- Keep the guardrails: `.gitignore` on `.env*`, read denials in `.claude/settings.json`, and a gitleaks scan when in doubt (`docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.30.1 git /repo --no-banner --redact`).
+- Never commit secrets, and never read, print or paste the values of an app's `.env` (`api/.env`, `worker/.env`, `web/.env`, or any `.env.*` except `.env.example`): this includes `cat`, `grep`, `source` or echoing variables. To check configuration, read the `.env.example` or list names only (`cut -d= -f1 api/.env`). The env files of `deploy/` may be read, but a password or key found there is never printed, pasted nor committed.
+- Keep the guardrails: `.gitignore` on `.env*`, read denials in `.claude/settings.json` (`deploy/` excepted), and a gitleaks scan when in doubt (`docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.30.1 git /repo --no-banner --redact`).
 - If a secret leaks, say so immediately and rotate it.
 
 ## Language and copy

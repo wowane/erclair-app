@@ -1,0 +1,68 @@
+{{- if .Values.sftpgo.enabled }}
+# One replica: the uploads are on its volume.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "erclair.fullname" . }}-sftpgo
+  {{- include "erclair.deploymentMetadata" (dict "root" . "component" "sftpgo") | nindent 2 }}
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "erclair.selectorLabels" (dict "root" . "component" "sftpgo") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "erclair.podLabels" (dict "root" . "component" "sftpgo") | nindent 8 }}
+      annotations:
+        {{- include "erclair.podAnnotations" (dict "root" . "component" "sftpgo" "metricsPort" 9103 "secrets" true) | nindent 8 }}
+    spec:
+      {{- include "erclair.podSpec" (dict "root" . "component" "sftpgo") | nindent 6 }}
+      containers:
+        - name: sftpgo
+          image: {{ include "erclair.image" (dict "root" . "component" "sftpgo") | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          {{- with .Values.sftpgo.securityContext }}
+          securityContext:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          ports:
+            - name: ftp
+              containerPort: 2121
+            - name: http
+              containerPort: 8080
+            - name: metrics
+              containerPort: 9103
+          envFrom:
+            - configMapRef:
+                name: {{ include "erclair.fullname" . }}-sftpgo
+          env:
+            {{- include "erclair.secretEnv" (dict "root" . "component" "sftpgo") | trim | nindent 12 }}
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 5
+          volumeMounts:
+            - name: data
+              mountPath: /srv/sftpgo
+            {{- if .Values.sftpgo.tls.secretName }}
+            # The whole folder, never a subPath: a renewed certificate would not reach the pod
+            - name: tls
+              mountPath: /etc/sftpgo/tls
+              readOnly: true
+            {{- end }}
+          resources:
+            {{- toYaml .Values.sftpgo.resources | nindent 12 }}
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: {{ .Values.sftpgo.persistence.existingClaim | default (printf "%s-sftpgo" (include "erclair.fullname" .)) | quote }}
+        {{- with .Values.sftpgo.tls.secretName }}
+        - name: tls
+          secret:
+            secretName: {{ . | quote }}
+        {{- end }}
+{{- end }}

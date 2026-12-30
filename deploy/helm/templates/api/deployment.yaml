@@ -1,0 +1,61 @@
+# One replica: the database migrations run when the container starts.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "erclair.fullname" . }}-api
+  {{- include "erclair.deploymentMetadata" (dict "root" . "component" "api") | nindent 2 }}
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "erclair.selectorLabels" (dict "root" . "component" "api") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "erclair.podLabels" (dict "root" . "component" "api") | nindent 8 }}
+      annotations:
+        {{- include "erclair.podAnnotations" (dict "root" . "component" "api" "metricsPort" 9101 "secrets" true) | nindent 8 }}
+    spec:
+      {{- include "erclair.podSpec" (dict "root" . "component" "api") | nindent 6 }}
+      containers:
+        - name: api
+          image: {{ include "erclair.image" (dict "root" . "component" "api") | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          {{- with .Values.api.securityContext }}
+          securityContext:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          ports:
+            - name: http
+              containerPort: 5000
+            - name: metrics
+              containerPort: 9101
+          envFrom:
+            - configMapRef:
+                name: {{ include "erclair.fullname" . }}-api
+          env:
+            {{- include "erclair.secretEnv" (dict "root" . "component" "api") | trim | nindent 12 }}
+            # After DB_PASSWORD, which it uses
+            - name: API_DATABASE_URL
+              value: {{ (include "erclair.env" (dict "root" . "component" "api") | fromYaml).API_DATABASE_URL | quote }}
+          # Up to 10 minutes for the migrations
+          startupProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 5
+            failureThreshold: 120
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 10
+          # Not /api/health: restarting the API would not bring the database back
+          livenessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 15
+          resources:
+            {{- toYaml .Values.api.resources | nindent 12 }}

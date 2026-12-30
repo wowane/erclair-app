@@ -1,0 +1,32 @@
+{{- $data := .Values.sftpgo.persistence }}
+{{- if and .Values.sftpgo.enabled (not $data.existingClaim) }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "erclair.fullname" . }}-sftpgo
+  labels:
+    {{- include "erclair.labels" (dict "root" . "component" "sftpgo") | nindent 4 }}
+  {{- if or $data.retain $data.annotations }}
+  annotations:
+    {{- if $data.retain }}
+    helm.sh/resource-policy: keep
+    {{- end }}
+    {{- with $data.annotations }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+  {{- end }}
+spec:
+  accessModes:
+    {{- toYaml $data.accessModes | nindent 4 }}
+  {{- if eq $data.storageClass "-" }}
+  storageClassName: ""
+  {{- else if $data.storageClass }}
+  storageClassName: {{ $data.storageClass | quote }}
+  {{- end }}
+  {{- with $data.volumeName }}
+  volumeName: {{ . | quote }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ $data.size | quote }}
+{{- end }}

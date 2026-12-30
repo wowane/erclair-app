@@ -1,0 +1,21 @@
+{{- if .Values.web.httpRoute.enabled }}
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: {{ include "erclair.fullname" . }}
+  labels:
+    {{- include "erclair.labels" (dict "root" . "component" "web") | nindent 4 }}
+  {{- with .Values.web.httpRoute.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  parentRefs:
+    {{- required "web.httpRoute.parentRefs is required" .Values.web.httpRoute.parentRefs | toYaml | nindent 4 }}
+  hostnames:
+    {{- .Values.web.httpRoute.hostnames | default (list (include "erclair.publicHost" .)) | toYaml | nindent 4 }}
+  rules:
+    - backendRefs:
+        - name: {{ include "erclair.fullname" . }}-web
+          port: {{ .Values.web.service.port }}
+{{- end }}

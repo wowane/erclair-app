@@ -12,6 +12,8 @@ env:
   RUFF_VERSION: "0.17.8"
   # renovate: datasource=github-releases depName=hadolint/hadolint
   HADOLINT_VERSION: "v2.20.0"
+  # renovate: datasource=github-releases depName=helm/helm
+  HELM_VERSION: "v4.3.1"
 
 jobs:
   ruff:
@@ -61,6 +63,31 @@ jobs:
           for f in api worker web e2e docs; do
             "$RUNNER_TEMP/hadolint-linux-x86_64" --config .hadolint.yaml "$f/Dockerfile"
           done
+
+  helm:
+    name: helm
+    runs-on: ubuntu-slim
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - name: Install helm
+        run: |
+          cd "$RUNNER_TEMP"
+          archive="helm-$HELM_VERSION-linux-amd64.tar.gz"
+          curl -fsSL --remote-name-all "https://get.helm.sh/$archive" "https://get.helm.sh/$archive.sha256sum"
+          sha256sum --check "$archive.sha256sum"
+          tar -xzf "$archive" --strip-components=1 linux-amd64/helm
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - run: helm repo add seaweedfs https://seaweedfs.github.io/seaweedfs/helm
+      - run: helm repo add groundhog2k https://groundhog2k.github.io/helm-charts/
+      - run: helm dependency build deploy/helm # fails if Chart.lock is stale
+      - run: helm lint --strict deploy/helm --values deploy/helm/examples/all-in-one.yaml
+      # Lint ignores missing required values and `fail`: rendering does not.
+      - run: helm template erclair deploy/helm --values deploy/helm/examples/all-in-one.yaml > /dev/null
+      - name: Render without TLS
+        run: >-
+          helm template erclair deploy/helm --values deploy/helm/examples/all-in-one.yaml --set tls.enabled=false
+          --set api.env.API_PUBLIC_URL=http://photos.example.com --set seaweedfs.s3.ingress.tls=null > /dev/null
 
   web:
     name: web (types, Biome)

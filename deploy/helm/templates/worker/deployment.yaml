@@ -1,0 +1,44 @@
+# Exactly one replica, never two at once (hence Recreate): two workers would process the same files.
+# No Service: nothing connects to it.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "erclair.fullname" . }}-worker
+  {{- include "erclair.deploymentMetadata" (dict "root" . "component" "worker") | nindent 2 }}
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "erclair.selectorLabels" (dict "root" . "component" "worker") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "erclair.podLabels" (dict "root" . "component" "worker") | nindent 8 }}
+      annotations:
+        {{- include "erclair.podAnnotations" (dict "root" . "component" "worker" "metricsPort" 9102 "secrets" true) | nindent 8 }}
+    spec:
+      {{- include "erclair.podSpec" (dict "root" . "component" "worker") | nindent 6 }}
+      terminationGracePeriodSeconds: 60  # it finishes the current file
+      containers:
+        - name: worker
+          image: {{ include "erclair.image" (dict "root" . "component" "worker") | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          {{- with .Values.worker.securityContext }}
+          securityContext:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          ports:
+            - name: metrics
+              containerPort: 9102
+          envFrom:
+            - configMapRef:
+                name: {{ include "erclair.fullname" . }}-worker
+          env:
+            {{- include "erclair.secretEnv" (dict "root" . "component" "worker") | trim | nindent 12 }}
+            # After DB_PASSWORD, which it uses
+            - name: WORKER_DATABASE_URL
+              value: {{ (include "erclair.env" (dict "root" . "component" "worker") | fromYaml).WORKER_DATABASE_URL | quote }}
+          resources:
+            {{- toYaml .Values.worker.resources | nindent 12 }}

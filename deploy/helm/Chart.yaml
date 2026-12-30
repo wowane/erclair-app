@@ -1,0 +1,22 @@
+apiVersion: v2
+name: erclair
+description: erclair (web app, API, worker) and the SFTPGo server cameras upload to, with optional PostgreSQL and SeaweedFS.
+type: application
+version: 0.1.0
+# The erclair release: its images are used unless image.tag says otherwise. release-please updates it
+appVersion: "0.5.1" # x-release-please-version
+kubeVersion: ">=1.25.0-0"
+home: https://erclair.io
+icon: https://raw.githubusercontent.com/wowane/erclair-app/main/docs/assets/icon.svg
+sources:
+  - https://github.com/wowane/erclair-app
+# Optional and off by default. `helm dependency build` downloads them
+dependencies:
+  - name: postgres
+    version: 1.6.10
+    repository: https://groundhog2k.github.io/helm-charts/
+    condition: postgres.enabled
+  - name: seaweedfs
+    version: 4.59.0
+    repository: https://seaweedfs.github.io/seaweedfs/helm
+    condition: seaweedfs.enabled

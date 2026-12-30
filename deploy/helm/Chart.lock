@@ -1,0 +1,9 @@
+dependencies:
+- name: postgres
+  repository: https://groundhog2k.github.io/helm-charts/
+  version: 1.6.10
+- name: seaweedfs
+  repository: https://seaweedfs.github.io/seaweedfs/helm
+  version: 4.59.0
+digest: sha256:4461c9cf46f4343e6c987260439d634b141d105131f0c2210c68e207673a29b6
+generated: "2026-12-30T17:59:33.708566+01:00"

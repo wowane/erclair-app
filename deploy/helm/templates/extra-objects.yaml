@@ -1,0 +1,8 @@
+{{- range .Values.extraObjects }}
+---
+{{- if kindIs "string" . }}
+{{ tpl . $ }}
+{{- else }}
+{{ toYaml . }}
+{{- end }}
+{{- end }}
