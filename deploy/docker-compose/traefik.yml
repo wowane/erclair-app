@@ -1,0 +1,23 @@
+# Traefik's routes (docker-compose.yml holds its options). The names come from .env.
+http:
+  routers:
+    web:
+      rule: Host(`{{ env "WEB_DOMAIN" }}`)
+      entryPoints: [websecure]
+      service: web
+    # Photos: browsers load them from here, through signed URLs (no route with an external S3)
+    {{- if env "S3_DOMAIN" }}
+    s3:
+      rule: Host(`{{ env "S3_DOMAIN" }}`)
+      entryPoints: [websecure]
+      service: s3
+    {{- end }}
+  services:
+    web:
+      loadBalancer:
+        servers:
+          - url: http://web:3000
+    s3:
+      loadBalancer:
+        servers:
+          - url: http://seaweedfs:8333

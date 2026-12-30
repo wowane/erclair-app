@@ -18,7 +18,7 @@ web/      Next.js UI only: no business logic, no DB, S3 or SFTPGo access. Read w
 api/      Flask API: all business logic; owns the DB schema (Alembic, api/migrations).
 worker/   Python ingest worker: validates, stores, derives. Separate image.
 e2e/      pytest + Playwright against a running stack.
-deploy/   monitoring/ (alerts, infra and product Grafana dashboards, metric catalog).
+deploy/   docker-compose/ (one server, published images; guide in docs/deployment/), monitoring/ (alerts, infra and product Grafana dashboards, metric catalog).
 docs/     MkDocs site (`make docs`; `docs/Dockerfile` serves it with nginx, built from the root), screenshots/.
 scripts/  infrastructure helpers (postgres/, seaweedfs/), fake camera, sample photos, demo data and README screenshots.
 .github/  CI: ci.yml chains one reusable workflow per stage (quality, test, review, build, release); `Gate` is the required check, the Claude review never blocks.

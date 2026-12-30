@@ -1,0 +1,211 @@
+# erclair on one server, from the published images. Guide: docs/deployment/docker-compose.md
+# Every value to set is in .env (copy .env.example). Only Traefik (80, 443) and the FTP server are published.
+name: erclair
+
+x-postgres: &postgres
+  image: postgres:19-alpine@sha256:6b82e2d3451fb17269ec8993e3aaad8e02f8d729c8c207a0a3cb83a3e938b6b8
+
+x-seaweedfs: &seaweedfs
+  image: chrislusf/seaweedfs:4.59
+  profiles: [seaweedfs]  # COMPOSE_PROFILES in .env: empty with an external S3
+
+services:
+  # HTTPS for the web app and the photos. Routes are in traefik.yml: no access to the Docker socket is needed
+  traefik:
+    image: traefik:v3.8
+    restart: unless-stopped
+    command:
+      - --providers.file.filename=/etc/traefik/dynamic.yml
+      - --entrypoints.web.address=:80
+      - --entrypoints.web.http.redirections.entrypoint.to=websecure
+      - --entrypoints.websecure.address=:443
+      - --entrypoints.websecure.http.tls.certresolver=letsencrypt
+      - --certificatesresolvers.letsencrypt.acme.email=${ACME_EMAIL:?}
+      - --certificatesresolvers.letsencrypt.acme.storage=/data/acme.json
+      - --certificatesresolvers.letsencrypt.acme.tlschallenge=true
+    environment:
+      WEB_DOMAIN: ${WEB_DOMAIN:?}
+      S3_DOMAIN: ${S3_DOMAIN:-}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./traefik.yml:/etc/traefik/dynamic.yml:ro
+      - traefik:/data
+    depends_on:
+      - web
+
+  web:
+    image: ghcr.io/wowane/erclair-app/erclair-web:${ERCLAIR_VERSION:?}
+    restart: unless-stopped
+    platform: linux/amd64
+    environment:
+      WEB_API_URL: http://api:5000  # the published image is built for this address
+    depends_on:
+      api:
+        condition: service_healthy
+
+  api:
+    image: ghcr.io/wowane/erclair-app/erclair-api:${ERCLAIR_VERSION:?}
+    restart: unless-stopped
+    platform: linux/amd64
+    environment:
+      API_DATABASE_URL: postgresql+psycopg://erclair:${POSTGRES_PASSWORD:?}@postgres:5432/erclair
+      API_SECRET_KEY: ${SECRET_KEY:?}
+      API_COOKIE_SECURE: "true"
+      API_TRUSTED_PROXIES: 172.30.80.0/24  # the network below: the audit trail records the visitor's address
+      API_PUBLIC_URL: https://${WEB_DOMAIN:?}
+      API_ADMIN_LOGIN: ${ADMIN_LOGIN:?}
+      API_ADMIN_PASSWORD: ${ADMIN_PASSWORD:?}
+      API_FTP_PUBLIC_HOST: ${FTP_HOST:?}
+      API_FTP_PUBLIC_PORT: "2121"
+      API_SFTPGO_URL: http://sftpgo:8080
+      API_SFTPGO_ADMIN_USER: admin
+      API_SFTPGO_ADMIN_PASSWORD: ${SFTPGO_ADMIN_PASSWORD:?}
+      API_SFTPGO_SERVICE_PASSWORD: ${SFTPGO_SERVICE_PASSWORD:?}
+      API_S3_ENDPOINT: ${S3_ENDPOINT:-http://seaweedfs:8333}
+      API_S3_PUBLIC_ENDPOINT: ${S3_ENDPOINT:-https://${S3_DOMAIN}}
+      API_S3_REGION: ${S3_REGION:-us-east-1}
+      API_S3_LIBRARY_BUCKET: ${S3_BUCKET:-erclair-library}
+      API_S3_ACCESS_KEY_ID: ${S3_API_ACCESS_KEY:-erclair-api}
+      API_S3_SECRET_ACCESS_KEY: ${S3_API_SECRET_KEY:?}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/api/health')"]
+      interval: 5s
+      retries: 20
+    depends_on:
+      postgres:
+        condition: service_healthy
+      seaweedfs-init:
+        condition: service_completed_successfully
+        required: false
+      sftpgo:
+        condition: service_healthy
+
+  # Exactly one: never scale it
+  worker:
+    image: ghcr.io/wowane/erclair-app/erclair-worker:${ERCLAIR_VERSION:?}
+    restart: unless-stopped
+    platform: linux/amd64
+    environment:
+      WORKER_DATABASE_URL: postgresql://erclair:${POSTGRES_PASSWORD:?}@postgres:5432/erclair
+      WORKER_SFTPGO_URL: http://sftpgo:8080
+      WORKER_SFTPGO_PASSWORD: ${SFTPGO_SERVICE_PASSWORD:?}
+      WORKER_S3_ENDPOINT: ${S3_ENDPOINT:-http://seaweedfs:8333}
+      WORKER_S3_REGION: ${S3_REGION:-us-east-1}
+      WORKER_S3_LIBRARY_BUCKET: ${S3_BUCKET:-erclair-library}
+      WORKER_S3_ACCESS_KEY_ID: ${S3_WORKER_ACCESS_KEY:-erclair-worker}
+      WORKER_S3_SECRET_ACCESS_KEY: ${S3_WORKER_SECRET_KEY:?}
+    depends_on:
+      api:
+        condition: service_healthy
+
+  sftpgo:
+    image: drakkan/sftpgo:v2.8.0-alpine
+    restart: unless-stopped
+    environment:
+      SFTPGO_DATA_PROVIDER__DRIVER: postgresql
+      SFTPGO_DATA_PROVIDER__HOST: postgres
+      SFTPGO_DATA_PROVIDER__PORT: "5432"
+      SFTPGO_DATA_PROVIDER__NAME: erclair
+      SFTPGO_DATA_PROVIDER__USERNAME: sftpgo
+      SFTPGO_DATA_PROVIDER__PASSWORD: ${SFTPGO_DB_PASSWORD:?}
+      SFTPGO_DATA_PROVIDER__SSLMODE: "0"
+      SFTPGO_DATA_PROVIDER__CREATE_DEFAULT_ADMIN: "true"
+      SFTPGO_DATA_PROVIDER__TRACK_QUOTA: "1"
+      SFTPGO_DEFAULT_ADMIN_USERNAME: admin
+      SFTPGO_DEFAULT_ADMIN_PASSWORD: ${SFTPGO_ADMIN_PASSWORD:?}
+      SFTPGO_COMMON__UPLOAD_MODE: "1"  # atomic uploads: the worker relies on it
+      SFTPGO_SFTPD__BINDINGS__0__PORT: "0"
+      SFTPGO_HTTPD__BINDINGS__0__ENABLE_WEB_CLIENT: "false"
+      SFTPGO_FTPD__BINDINGS__0__PORT: "2121"
+      SFTPGO_FTPD__BINDINGS__0__FORCE_PASSIVE_IP: ${FTP_PASSIVE_IP:?}
+      SFTPGO_FTPD__PASSIVE_PORT_RANGE__START: "50000"
+      SFTPGO_FTPD__PASSIVE_PORT_RANGE__END: "50010"
+    ports:
+      - "2121:2121"
+      - "50000-50010:50000-50010"
+    volumes:
+      - sftpgo:/srv/sftpgo
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 5s
+      retries: 20
+    depends_on:
+      postgres-init:
+        condition: service_completed_successfully
+
+  postgres:
+    <<: *postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: erclair
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_DB: erclair
+    volumes:
+      - postgres:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U erclair -d erclair"]
+      interval: 5s
+      retries: 20
+
+  # One-shot, safe to run again: SFTPGo's role and schema
+  postgres-init:
+    <<: *postgres
+    restart: "no"
+    entrypoint: ["/init.sh"]
+    environment:
+      PGHOST: postgres
+      PGUSER: erclair
+      PGPASSWORD: ${POSTGRES_PASSWORD:?}
+      PGDATABASE: erclair
+      POSTGRES_DB: erclair
+      SFTPGO_DB_PASSWORD: ${SFTPGO_DB_PASSWORD:?}
+    volumes:
+      - ../../scripts/postgres/init.sh:/init.sh:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  seaweedfs:
+    <<: *seaweedfs
+    restart: unless-stopped
+    entrypoint: ["/entrypoint.sh"]
+    environment:
+      S3_API_ACCESS_KEY_ID: ${S3_API_ACCESS_KEY:-erclair-api}
+      S3_API_SECRET_ACCESS_KEY: ${S3_API_SECRET_KEY:?}
+      S3_WORKER_ACCESS_KEY_ID: ${S3_WORKER_ACCESS_KEY:-erclair-worker}
+      S3_WORKER_SECRET_ACCESS_KEY: ${S3_WORKER_SECRET_KEY:?}
+    volumes:
+      - ../../scripts/seaweedfs/entrypoint.sh:/entrypoint.sh:ro
+      - seaweedfs:/data
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:9333/cluster/healthz && wget -q -O /dev/null http://127.0.0.1:8333/healthz"]
+      interval: 5s
+      retries: 20
+
+  # One-shot, safe to run again: the library bucket
+  seaweedfs-init:
+    <<: *seaweedfs
+    restart: "no"
+    entrypoint: ["/init-buckets.sh"]
+    environment:
+      SEAWEEDFS_MASTER: seaweedfs:9333
+      S3_LIBRARY_BUCKET: ${S3_BUCKET:-erclair-library}
+    volumes:
+      - ../../scripts/seaweedfs/init-buckets.sh:/init-buckets.sh:ro
+    depends_on:
+      seaweedfs:
+        condition: service_healthy
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.30.80.0/24
+
+volumes:
+  postgres:
+  seaweedfs:
+  sftpgo:
+  traefik:

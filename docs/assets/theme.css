@@ -89,7 +89,31 @@
 /* Code, tables, admonitions. */
 .md-typeset code { border-radius: 6px; padding: 0.1em 0.4em; }
 .md-typeset pre > code { border-radius: 10px; }
-.md-typeset .highlight { border: 1px solid var(--e-line); border-radius: 10px; }
+/* Code blocks: a night-forest terminal in both schemes, so they stand out without a frame. Inline code stays light. */
+.md-typeset .highlight {
+  --md-code-bg-color: var(--e-night);
+  --md-code-fg-color: #ece8dc;
+  --md-default-fg-color--light: #a9b5a8;
+  --md-default-fg-color--lighter: #a9b5a8;
+  --md-default-fg-color--lightest: rgb(236 232 220 / 0.14);
+  --md-accent-fg-color: var(--e-butter);
+  --md-code-hl-comment-color: #93a393;
+  --md-code-hl-keyword-color: var(--e-butter);
+  --md-code-hl-string-color: #a9d3a5;
+  --md-code-hl-name-color: #ece8dc;
+  --md-code-hl-function-color: #9cc7d8;
+  --md-code-hl-number-color: #e9b08a;
+  --md-code-hl-constant-color: #e9b08a;
+  --md-code-hl-special-color: #e9b08a;
+  --md-code-hl-operator-color: #a9b5a8;
+  --md-code-hl-punctuation-color: #a9b5a8;
+  --md-code-hl-variable-color: #9cc7d8;
+}
+[data-md-color-scheme="slate"] .md-typeset .highlight { --md-code-bg-color: #0f1811; }
+.md-typeset .highlight pre > code { padding: 1em 1.2em; }
+.md-typeset .highlight .md-code__nav { background: none; }
+.md-typeset .highlight .md-code__button:not(:hover, :focus-visible) { color: #a9b5a8; }
+.md-typeset .highlight span.filename { border-radius: 10px 10px 0 0; padding-inline: 1.2em; color: #a9b5a8; }
 .md-typeset table:not([class]) {
   border: 1px solid var(--e-line);
   border-radius: 10px;

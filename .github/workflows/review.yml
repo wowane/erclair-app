@@ -48,6 +48,6 @@ jobs:
             well, just say so.
           claude_args: >-
             --model ${{ env.MODEL }}
-            --max-turns 30
+            --max-turns 60
             --tools "Read,Grep,Glob,ToolSearch"
             --disallowedTools "Read(//proc/**)" "Read(.git/**)"

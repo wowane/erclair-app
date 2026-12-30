@@ -2,8 +2,11 @@
 .env
 .env.*
 !.env.example
-# Production Compose: one file per app next to .env
+# Production Compose: env files, FTPS certificate, local override and backups
 deploy/docker-compose/*.env
+deploy/docker-compose/tls/
+deploy/docker-compose/docker-compose.override.yml
+deploy/docker-compose/*.tar.gz
 
 # Personal Claude Code overrides (the shared .claude/settings.json is committed)
 .claude/settings.local.json
