@@ -1,0 +1,42 @@
+{{- /* The values of a subchart are not templates, and some secrets go in pairs: what must match is checked here */}}
+{{- $api := .Values.api.secret }}
+{{- $worker := .Values.worker.secret }}
+{{- $sftpgo := .Values.sftpgo.secret }}
+{{- $pairs := list (list "API_SFTPGO_SERVICE_PASSWORD" $api "WORKER_SFTPGO_PASSWORD" $worker) }}
+{{- if .Values.sftpgo.enabled }}
+{{- $pairs = append $pairs (list "API_SFTPGO_ADMIN_PASSWORD" $api "SFTPGO_DEFAULT_ADMIN_PASSWORD" $sftpgo) }}
+{{- end }}
+{{- range $pairs }}
+{{- $one := get (index . 1).values (index . 0) }}
+{{- $other := get (index . 3).values (index . 2) }}
+{{- if and $one $other (ne $one $other) }}
+{{- fail (printf "%s and %s must have the same value" (index . 0) (index . 2)) }}
+{{- end }}
+{{- end }}
+{{- range $component := list "api" "worker" "sftpgo" }}
+{{- $secret := (index $.Values $component).secret }}
+{{- range $key := include "erclair.bundledRefs" (dict "root" $ "component" $component) | fromYaml | keys }}
+{{- if or (get $secret.values $key) (hasKey $secret.refs $key) }}
+{{- fail (printf "remove %s from %s.secret: the PostgreSQL or the SeaweedFS of this chart provides it" $key $component) }}
+{{- end }}
+{{- end }}
+{{- end }}
+{{- $scheme := ternary "https" "http" .Values.tls.enabled }}
+{{- if ne (urlParse .Values.api.env.API_PUBLIC_URL).scheme $scheme }}
+{{- fail (printf "api.env.API_PUBLIC_URL must start with %s:// when tls.enabled is %t" $scheme .Values.tls.enabled) }}
+{{- end }}
+{{- if .Values.seaweedfs.enabled }}
+{{- $s3 := .Values.seaweedfs.allInOne }}
+{{- if and .Values.seaweedfs.s3.ingress.tls (not .Values.tls.enabled) }}
+{{- fail "with tls.enabled=false, remove seaweedfs.s3.ingress.tls" }}
+{{- end }}
+{{- $buckets := list }}
+{{- range $s3.s3.createBuckets }}
+{{- $buckets = append $buckets .name }}
+{{- end }}
+{{- range $bucket := list .Values.api.env.API_S3_LIBRARY_BUCKET .Values.worker.env.WORKER_S3_LIBRARY_BUCKET }}
+{{- if not (has $bucket $buckets) }}
+{{- fail (printf "the bucket %s is not in seaweedfs.allInOne.s3.createBuckets" $bucket) }}
+{{- end }}
+{{- end }}
+{{- end }}

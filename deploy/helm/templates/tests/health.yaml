@@ -1,0 +1,24 @@
+# `helm test`: the web app answers, and reaches the API through its proxy.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: {{ include "erclair.fullname" . }}-test
+  labels:
+    {{- include "erclair.labels" (dict "root" . "component" "test") | nindent 4 }}
+  annotations:
+    helm.sh/hook: test
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+spec:
+  {{- include "erclair.podSpec" (dict "root" . "component" "web") | nindent 2 }}
+  restartPolicy: Never
+  containers:
+    - name: health
+      image: {{ include "erclair.image" (dict "root" . "component" "web") | quote }}
+      imagePullPolicy: {{ .Values.image.pullPolicy }}
+      {{- with .Values.web.securityContext }}
+      securityContext:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      command: ["wget", "-q", "-O", "-", "http://{{ include "erclair.fullname" . }}-web:{{ .Values.web.service.port }}/api/health"]
+      resources:
+        {{- toYaml .Values.web.resources | nindent 8 }}

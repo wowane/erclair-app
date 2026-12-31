@@ -4,6 +4,7 @@
 # Linters, from their official images
 RUFF := docker run --rm --user $(shell id -u):$(shell id -g) -v "$$PWD:/src" -w /src ghcr.io/astral-sh/ruff:0.17.5
 HADOLINT := docker run --rm -i -v "$$PWD/.hadolint.yaml:/.config/hadolint.yaml:ro" hadolint/hadolint:v2.14.0 hadolint
+HELM_SH := docker run --rm --user $(shell id -u):$(shell id -g) -e HOME=/tmp -v "$$PWD:/src" -w /src --entrypoint sh alpine/helm:4.3.1 -ec
 
 # Whole stack, apps included
 COMPOSE := docker compose --profile full
@@ -79,7 +80,7 @@ themes: ## Copy the preset themes to the API, after editing them
 
 # --- Quality -----------------------------------------------------------------
 
-lint: lint-python lint-types lint-web lint-docker ## All checks: ruff, ty, web typecheck and Biome, hadolint
+lint: lint-python lint-types lint-web lint-docker lint-helm ## All checks: ruff, ty, web typecheck and Biome, hadolint, helm
 
 lint-python: ## Ruff lint and format check
 	$(RUFF) check .
@@ -96,6 +97,15 @@ lint-web: ## Web typecheck and Biome
 
 lint-docker: ## Hadolint on every Dockerfile
 	for f in api worker web e2e docs; do $(HADOLINT) - < $$f/Dockerfile || exit 1; done
+
+lint-helm: ## Lint and render the Helm chart
+	$(HELM_SH) 'helm repo add seaweedfs https://seaweedfs.github.io/seaweedfs/helm; \
+		helm repo add groundhog2k https://groundhog2k.github.io/helm-charts/; \
+		helm dependency build deploy/helm; \
+		helm lint --strict deploy/helm --values deploy/helm/examples/all-in-one.yaml; \
+		helm template erclair deploy/helm --values deploy/helm/examples/all-in-one.yaml >/dev/null; \
+		helm template erclair deploy/helm --values deploy/helm/examples/all-in-one.yaml --set tls.enabled=false \
+			--set api.env.API_PUBLIC_URL=http://photos.example.com --set seaweedfs.s3.ingress.tls=null >/dev/null'
 
 fmt: ## Auto-fix Python and web lint issues and format
 	$(RUFF) check --fix .
@@ -122,4 +132,4 @@ test-web: ## Web unit tests (vitest)
 e2e: infra $(ENV_FILES) ## End-to-end tests, on a separate instance (your data untouched)
 	@PYTEST_ARGS='$(PYTEST_ARGS)' E2E_WORKERS='$(E2E_WORKERS)' ./scripts/e2e.sh
 
-.PHONY: themes help setup infra dev api worker web docker down reset camera screenshots docs lint lint-python lint-types lint-web lint-docker fmt test test-api test-worker test-web e2e
+.PHONY: themes help setup infra dev api worker web docker down reset camera screenshots docs lint lint-python lint-types lint-web lint-docker lint-helm fmt test test-api test-worker test-web e2e

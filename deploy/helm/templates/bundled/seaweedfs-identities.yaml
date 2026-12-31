@@ -1,0 +1,17 @@
+{{- if .Values.seaweedfs.enabled }}
+{{- /* SeaweedFS replaces ${…} with the variables of its pod: no key is written here */}}
+{{- $identities := list }}
+{{- range $name := list "api" "worker" }}
+{{- $credentials := dict "accessKey" (printf "${S3_%s_ACCESS_KEY}" (upper $name)) "secretKey" (printf "${S3_%s_SECRET_KEY}" (upper $name)) }}
+{{- $identities = append $identities (dict "name" $name "credentials" (list $credentials) "actions" (list "Read" "Write" "List" "Tagging")) }}
+{{- end }}
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ .Values.seaweedfs.allInOne.s3.existingConfigSecret }}
+  labels:
+    {{- include "erclair.labels" (dict "root" . "component" "seaweedfs") | nindent 4 }}
+type: Opaque
+stringData:
+  seaweedfs_s3_config: {{ dict "identities" $identities | toJson | quote }}
+{{- end }}

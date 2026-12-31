@@ -9,6 +9,7 @@ Run your own erclair instance on a server.
 |---|---|
 | [Docker Compose](docker-compose.md) | Everything on one server |
 | [Kubernetes with Kustomize](kustomize.md) | An existing cluster, with your own PostgreSQL and S3 storage |
+| [Kubernetes with Helm](helm.md) | A Kubernetes cluster, with PostgreSQL and the S3 storage included or your own |
 
 To try erclair on your own machine, see [Local development](../getting-started/local-development.md) instead. For any other setup, the [services](../services/index.md) pages list what each one needs.
 

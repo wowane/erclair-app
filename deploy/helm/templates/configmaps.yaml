@@ -1,0 +1,15 @@
+{{- $components := list "api" "worker" "web" }}
+{{- if .Values.sftpgo.enabled }}
+{{- $components = append $components "sftpgo" }}
+{{- end }}
+{{- range $component := $components }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "erclair.fullname" $ }}-{{ $component }}
+  labels:
+    {{- include "erclair.labels" (dict "root" $ "component" $component) | nindent 4 }}
+data:
+  {{- include "erclair.configData" (dict "root" $ "component" $component) | nindent 2 }}
+{{- end }}

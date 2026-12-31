@@ -9,7 +9,9 @@
       "Read(**/.env.development)",
       "Read(**/.env.staging)",
       "Read(**/.env.production)",
-      "Read(**/.env.test)"
+      "Read(**/.env.test)",
+      "Read(!deploy/**/.env)",
+      "Read(!deploy/**/*.env)"
     ]
   }
 }

@@ -1,0 +1,47 @@
+# Example of a typical instance, PostgreSQL and the photos included. Copy this file, then replace the addresses.
+# It expects the Secret erclair, with the keys listed in docs/deployment/helm.md, and the TLS Secret wildcard-tls: create
+# them with the tools of your cluster. The chart generates the passwords of PostgreSQL and the S3 keys.
+#
+# One certificate for *.example.com serves the web app, the photos and the cameras (FTPS).
+api:
+  env:
+    API_PUBLIC_URL: https://photos.example.com
+    API_FTP_PUBLIC_HOST: ftp.example.com
+  secret:
+    existingSecret: erclair
+
+worker:
+  secret:
+    existingSecret: erclair
+
+sftpgo:
+  env:
+    SFTPGO_FTPD__BINDINGS__0__FORCE_PASSIVE_IP: 203.0.113.10  # the public IPv4 address of the server
+  secret:
+    existingSecret: erclair
+  tls:
+    secretName: wildcard-tls
+    mode: 0  # each camera chooses. 1: plain FTP is refused, once your cameras accept the certificate
+
+web:
+  ingress:
+    enabled: true
+    className: traefik  # your Ingress controller, and its annotations
+    annotations:
+      traefik.ingress.kubernetes.io/router.entrypoints: websecure  # HTTPS only
+    tls:
+      secretName: wildcard-tls
+
+postgres:
+  enabled: true
+
+seaweedfs:
+  enabled: true
+  s3:
+    ingress:
+      host: s3.example.com
+      annotations:
+        traefik.ingress.kubernetes.io/router.entrypoints: websecure
+      tls:
+        - secretName: wildcard-tls
+          hosts: [s3.example.com]

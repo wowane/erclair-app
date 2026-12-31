@@ -1,0 +1,59 @@
+{{- if .Values.sftpgo.enabled }}
+{{- $ftp := .Values.sftpgo.ftpService }}
+{{- $nodePort := eq $ftp.type "NodePort" }}
+{{- $start := int $ftp.passivePorts.start }}
+{{- $end := int $ftp.passivePorts.end }}
+{{- if lt $end $start }}
+{{- fail "sftpgo.ftpService.passivePorts: end is before start" }}
+{{- end }}
+# Internal: the HTTP API, for erclair's API and worker
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "erclair.fullname" . }}-sftpgo
+  labels:
+    {{- include "erclair.labels" (dict "root" . "component" "sftpgo") | nindent 4 }}
+spec:
+  selector:
+    {{- include "erclair.selectorLabels" (dict "root" . "component" "sftpgo") | nindent 4 }}
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+---
+# Public: the cameras. SFTPGo announces the passive port it listens on, so port, targetPort and nodePort must be the
+# same number.
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "erclair.fullname" . }}-sftpgo-ftp
+  labels:
+    {{- include "erclair.labels" (dict "root" . "component" "sftpgo") | nindent 4 }}
+  {{- with $ftp.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  type: {{ $ftp.type }}
+  {{- if and (eq $ftp.type "LoadBalancer") $ftp.loadBalancerClass }}
+  loadBalancerClass: {{ $ftp.loadBalancerClass | quote }}
+  {{- end }}
+  externalTrafficPolicy: {{ $ftp.externalTrafficPolicy }}
+  selector:
+    {{- include "erclair.selectorLabels" (dict "root" . "component" "sftpgo") | nindent 4 }}
+  ports:
+    - name: ftp
+      port: {{ int $ftp.port }}
+      targetPort: ftp
+      {{- if $nodePort }}
+      nodePort: {{ int $ftp.nodePort }}
+      {{- end }}
+    {{- range $port := untilStep $start (add1 $end | int) 1 }}
+    - name: pasv-{{ $port }}
+      port: {{ $port }}
+      targetPort: {{ $port }}
+      {{- if $nodePort }}
+      nodePort: {{ $port }}
+      {{- end }}
+    {{- end }}
+{{- end }}
