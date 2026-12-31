@@ -16,7 +16,7 @@ images:
   - name: ghcr.io/wowane/erclair-app/erclair-worker
     newTag: v0.5.1
   - name: ghcr.io/wowane/erclair-app/erclair-web
-    newTag: v0.5.1
+    newTag: v0.6.0
 
 configMapGenerator:
   # Your instance
