@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.6.0](https://github.com/wowane/erclair-app/compare/v0.5.1...v0.6.0) (2026-12-31)
+
+
+### Features
+
+* **deploy:** add docker compose deployment and guide ([#71](https://github.com/wowane/erclair-app/issues/71)) ([1671642](https://github.com/wowane/erclair-app/commit/1671642fa64acc67e4894f1fc731d6334f1a4fb8))
+* **deploy:** add helm chart and deployment guide ([#74](https://github.com/wowane/erclair-app/issues/74)) ([ea0d391](https://github.com/wowane/erclair-app/commit/ea0d391e818eadc833b3e98884bb9f2df1e049dd))
+* **deploy:** add kustomize base and kubernetes guide ([#73](https://github.com/wowane/erclair-app/issues/73)) ([ed910d9](https://github.com/wowane/erclair-app/commit/ed910d9380ee570117e172d4bcad58e33e6887a6))
+
 ## [0.5.1](https://github.com/wowane/erclair-app/compare/v0.5.0...v0.5.1) (2026-12-29)
 
 
