@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.0](https://github.com/wowane/erclair-app/compare/v0.6.0...v0.7.0) (2027-01-01)
+
+
+### Features
+
+* **deploy:** add debian 13 guide with an ansible example ([#82](https://github.com/wowane/erclair-app/issues/82)) ([2a38930](https://github.com/wowane/erclair-app/commit/2a389306a29ac06c12ca739b1aae1957148d9296))
+
 ## [0.6.0](https://github.com/wowane/erclair-app/compare/v0.5.1...v0.6.0) (2026-12-31)
 
 
