@@ -90,6 +90,7 @@ nav:
   - Deployment:
       - deployment/index.md
       - Docker Compose: deployment/docker-compose.md
+      - Debian: deployment/debian.md
       - Kubernetes:
           - Kustomize: deployment/kustomize.md
           - Helm: deployment/helm.md

@@ -8,6 +8,7 @@ Run your own erclair instance on a server.
 | Method | For |
 |---|---|
 | [Docker Compose](docker-compose.md) | Everything on one server |
+| [Debian 13](debian.md) | One server, without containers, with your own S3 storage |
 | [Kubernetes with Kustomize](kustomize.md) | An existing cluster, with your own PostgreSQL and S3 storage |
 | [Kubernetes with Helm](helm.md) | A Kubernetes cluster, with PostgreSQL and the S3 storage included or your own |
 
