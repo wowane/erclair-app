@@ -1,4 +1,5 @@
 import os
+import re
 from dataclasses import dataclass
 
 from .security.proxies import Networks, parse_networks
@@ -18,6 +19,28 @@ def _networks(name: str) -> Networks:
         raise RuntimeError(
             f"{name}: expected IP addresses or CIDR ranges, comma-separated ({error})"
         ) from None
+
+
+MIN_TOKEN = 32  # characters
+MAX_DAYS = 36500  # a century: beyond, Postgres runs out of dates
+
+
+def _token(name: str) -> str:
+    """A secret that is the only credential of what it opens: empty, or too long to be guessed.
+
+    Only what a bearer token may hold (RFC 6750): anything else would be refused on every request."""
+    value = _env(name, "").strip()
+    if value and (len(value) < MIN_TOKEN or not re.fullmatch(r"[A-Za-z0-9._~+/-]+=*", value)):
+        raise RuntimeError(f"{name}: at least {MIN_TOKEN} letters and digits (openssl rand -hex 32)")
+    return value
+
+
+def _days(name: str) -> int:
+    """A number of days, 0 when unset. Anything doubtful stops the API: this one decides what is deleted."""
+    value = _env(name, "").strip() or "0"
+    if not re.fullmatch(r"[0-9]{1,5}", value) or int(value) > MAX_DAYS:
+        raise RuntimeError(f"{name}: a whole number of days from 0 (forever) to {MAX_DAYS}")
+    return int(value)
 
 
 @dataclass(frozen=True)
@@ -60,6 +83,8 @@ class Config:
     audit_stdout: bool = (
         True  # also print every audit event as one JSON line on stdout, whatever the log level
     )
+    library_expiry_days: int = 0  # photos and albums older than this are due for deletion, 0 = kept forever
+    library_expired_token: str = ""  # what the job that deletes them sends, empty = its routes are closed
     trusted_proxies: Networks = ()  # proxies whose X-Forwarded-For gives the client IP, empty = none
 
     @classmethod
@@ -91,5 +116,7 @@ class Config:
             swagger_api_enabled=_env("API_SWAGGER_ENABLED", "false").lower() == "true",
             audit_retention_days=int(_env("API_AUDIT_RETENTION_DAYS", "365") or 0),
             audit_stdout=_env("API_AUDIT_STDOUT", "true").lower() == "true",
+            library_expiry_days=_days("API_LIBRARY_EXPIRY_DAYS"),
+            library_expired_token=_token("API_LIBRARY_EXPIRED_TOKEN"),
             trusted_proxies=_networks("API_TRUSTED_PROXIES"),
         )

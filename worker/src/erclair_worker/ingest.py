@@ -348,6 +348,16 @@ class Worker:
         stored = len(body)
 
         photo_id = self._record(owner, up, dest, family, sha, stored)
+        if photo_id and not self._is_stored(dest):
+            # The same photo had expired, and the API deleted its objects after ours was written. Unless the
+            # photographer just deleted this one: written only while its row is held, so that nothing is left behind.
+            with self.db.transaction():
+                held = "SELECT 1 FROM photos WHERE id = %s FOR KEY SHARE"
+                if self.db.execute(held, (photo_id,)).fetchone():
+                    log.warning("original %s was deleted meanwhile, storing it again", dest)
+                    self.s3.put_object(
+                        Bucket=self.cfg.library_bucket, Key=dest, Body=body, ContentType=content_type
+                    )
         self.area.delete(up)
         outcome = "stored" if photo_id else "duplicate"
         metrics.FILES.labels(outcome, "").inc()
@@ -370,6 +380,14 @@ class Worker:
                 photo_id, owner.user_id, sha, family, fitted or data, up.filename, up.uploaded_at
             )
         return outcome
+
+    def _is_stored(self, key: str) -> bool:
+        """False on any doubt (S3 may answer 403 for a missing object): writing it again is harmless."""
+        try:
+            self.s3.head_object(Bucket=self.cfg.library_bucket, Key=key)
+        except self.s3.exceptions.ClientError:
+            return False
+        return True
 
     def _record(
         self, owner: Owner, up: IngestFile, dest: str, family: str, sha: str, stored: int
@@ -401,10 +419,13 @@ class Worker:
             if row:
                 self.log_upload(owner.user_id, up, "stored", stored=stored, photo_id=str(row[0]))
                 return str(row[0])
+            # Locked: when the API is deleting this photo, wait to know whether it stays.
             existing = self.db.execute(
-                "SELECT id FROM photos WHERE user_id = %s AND sha256 = %s", (owner.user_id, sha)
+                "SELECT id FROM photos WHERE user_id = %s AND sha256 = %s FOR KEY SHARE", (owner.user_id, sha)
             ).fetchone()
-            self.log_upload(owner.user_id, up, "duplicate", photo_id=str(existing[0]) if existing else None)
+            if existing is None:  # not a duplicate any more: the file stays claimed, the next pass stores it
+                raise RuntimeError("the photo it duplicates was deleted meanwhile")
+            self.log_upload(owner.user_id, up, "duplicate", photo_id=str(existing[0]))
             return None
 
     def log_upload(

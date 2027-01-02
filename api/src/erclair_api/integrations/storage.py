@@ -64,6 +64,11 @@ class Storage:
         self.probe = boto3.client(
             "s3", endpoint_url=cfg.s3_endpoint, config=options.merge(impatient), **common
         )
+        # Several of its requests fit in one call to the API, which the web server cuts after 30 seconds.
+        bounded = BotoConfig(connect_timeout=2, read_timeout=8, retries={"total_max_attempts": 1})
+        self.bounded = boto3.client(
+            "s3", endpoint_url=cfg.s3_endpoint, config=options.merge(bounded), **common
+        )
         self._health = ""
         self._checked_at = 0.0
         self._health_lock = threading.Lock()
@@ -119,6 +124,30 @@ class Storage:
             self.s3.delete_objects(
                 Bucket=self.cfg.s3_library_bucket, Delete={"Objects": objects, "Quiet": True}
             )
+
+    def try_delete(self, keys: list[str]) -> set[str]:
+        """Delete up to 1000 library objects (missing ones are fine) in one request that gives up after 10 seconds.
+
+        Returns those S3 refused to delete: it answers 200 all the same, and lists them."""
+        if not keys:
+            return set()
+        answer = self.bounded.delete_objects(
+            Bucket=self.cfg.s3_library_bucket,
+            Delete={"Objects": [{"Key": k} for k in keys], "Quiet": True},
+        )
+        errors = [e for e in answer.get("Errors", []) if e.get("Code") != "NoSuchKey"]
+        if errors:
+            codes = ", ".join(sorted({e.get("Code", "unknown") for e in errors}))
+            log.error("S3 refused to delete %d objects (%s)", len(errors), codes)
+        refused = {e.get("Key", "") for e in errors}
+        return refused if refused <= set(keys) else set(keys)  # a key we cannot tell: none is sure to be gone
+
+    def list_archives(self, user_id: str, album_id: str) -> list[str]:
+        """The .zip archives of an album (1000 at most), whether a row still knows them or not. Gives up as early."""
+        page = self.bounded.list_objects_v2(
+            Bucket=self.cfg.s3_library_bucket, Prefix=archive_prefix(user_id, album_id)
+        )
+        return [o["Key"] for o in page.get("Contents", [])]
 
     def put(self, key: str, body: bytes, content_type: str) -> None:
         self.s3.put_object(Bucket=self.cfg.s3_library_bucket, Key=key, Body=body, ContentType=content_type)

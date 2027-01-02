@@ -1,5 +1,6 @@
 """Album archives: what they hold, the zip they become, and the builder that writes and expires them."""
 
+import contextlib
 import io
 import threading
 import zipfile
@@ -205,7 +206,18 @@ class ArchiveDB:
         self.archives: dict[str, dict] = {}
         self.photos: dict[str, list[tuple[content.Photo, str]]] = {}
         self.vanish_on_ready: set[str] = set()  # rows deleted (album deleted) while being built
+        # Rows the API is deleting (expiry): seen until then, except by a query that locks them, which waits.
+        self.expiring: set[str] = set()
+        self.in_transaction = False
         self.lost = False
+
+    @contextlib.contextmanager
+    def transaction(self):
+        self.in_transaction = True
+        try:
+            yield
+        finally:
+            self.in_transaction = False
 
     def add(self, archive_id: str, kind: str, **fields) -> dict:
         row = {
@@ -266,13 +278,17 @@ class ArchiveDB:
                     for p, _ in ordered
                 ]
             )
-        if sql.startswith("SELECT size_bytes FROM album_archives"):
-            twins = [
-                r
-                for i, r in rows.items()
-                if r["status"] == "ready" and r["s3_key"] == params[1] and i != params[2]
-            ]
-            return Result((twins[0]["size_bytes"],) if twins else None)
+        if sql.startswith("SELECT id, size_bytes FROM album_archives"):
+            if self.in_transaction and sql.endswith("ORDER BY kind FOR UPDATE"):
+                for archive_id in self.expiring:
+                    rows.pop(archive_id, None)
+            return Result(
+                rows=[
+                    (i, r["size_bytes"])
+                    for i, r in rows.items()
+                    if i == params[1] or (r["status"] == "ready" and r["s3_key"] == params[2])
+                ]
+            )
         if sql.startswith("UPDATE album_archives SET file_count"):
             rows[params[1]].update(file_count=params[0], done_files=0)
             return Result()
@@ -376,6 +392,20 @@ def test_same_content_reuses_the_file_of_another_archive(builder, s3, db):
     builder.build_next()
     assert db.archives["g"]["s3_key"] == db.archives["j"]["s3_key"] and db.archives["g"]["status"] == "ready"
     assert len(s3.objects) == uploads
+
+
+def test_a_file_the_api_is_deleting_is_not_reused(builder, s3, db):
+    """Its expiry deletes the file, then the row: the builder waits for the end, and builds its own."""
+    stock(s3, db, [photo("a" * 64, "jpeg", "A.JPG")])
+    db.add("j", "jpeg")
+    builder.build_next()
+    key = db.archives["j"]["s3_key"]
+    db.expiring.add("j")
+    del s3.objects[key]
+    db.add("g", "guest")
+    builder.build_next()
+    assert set(db.archives) == {"g"} and db.archives["g"]["status"] == "ready"
+    assert db.archives["g"]["s3_key"] == key in s3.objects
 
 
 def test_a_rebuild_deletes_the_previous_file_unless_another_archive_uses_it(builder, s3, db):

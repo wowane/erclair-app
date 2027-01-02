@@ -233,6 +233,7 @@ class ImportEvent(Base):
     __table_args__ = (
         UniqueConstraint("user_id", "ftp_path", "received_at", name="import_events_upload_key"),
         Index("ix_import_events_user_received", "user_id", "received_at", "id"),
+        Index("ix_import_events_photo_id", "photo_id"),  # deleting a photo clears it here
     )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)

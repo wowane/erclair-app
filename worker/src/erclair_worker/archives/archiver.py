@@ -214,34 +214,49 @@ class Archiver:
             raise ValueError("nothing to archive")
         fingerprint = content.fingerprint(content.content(kind, photos))
         key = archive_key(user_id, album_id, fingerprint)
-        twin = self.conn.execute(
-            """
-            SELECT size_bytes FROM album_archives
-            WHERE album_id = %s AND status = 'ready' AND s3_key = %s AND id <> %s LIMIT 1
-            """,
-            (album_id, key, archive_id),
-        ).fetchone()
-        if twin is not None:
-            size, result = int(twin[0]), "reused"
-        else:
+        with self.conn.transaction():
+            size, result = self._twin_size(archive_id, album_id, key), "reused"
+            done = size is not None and self._ready(archive_id, fingerprint, key, size, len(files))
+        if size is None:
             size, result = self._write(archive_id, key, files, sum(p.size_bytes for p in photos)), "built"
             metrics.ARCHIVE_BYTES.labels(kind).inc(size)
-        done = self.conn.execute(
-            """
-            UPDATE album_archives SET status = 'ready', fingerprint = %s, s3_key = %s, size_bytes = %s,
-                file_count = %s, done_files = %s, built_at = now(), downloaded_at = NULL
-            WHERE id = %s AND status = 'building'
-            RETURNING id
-            """,
-            (fingerprint, key, size, len(files), len(files), archive_id),
-        ).fetchone()
-        if done is None:  # the album was deleted while its archive was being built
+            done = self._ready(archive_id, fingerprint, key, size, len(files))
+        if not done:  # the album was deleted while its archive was being built
             self.forget(key)
             return "discarded"
         if previous != key:
             self.forget(previous)
         log.info("archive %s (%s): %d files, %d bytes, %s", archive_id, kind, len(files), size, result)
         return result
+
+    def _twin_size(self, archive_id: str, album_id: str, key: str) -> int | None:
+        """The size of this file when another ready archive of the album holds it.
+
+        Both rows stay locked until the end of the transaction: the API's expiry deletes a file, then its row, unless
+        another row uses it. If it is at it, wait: the twin is gone afterwards. Locked by kind, like everywhere (the
+        API's library/archives.py), or each could wait for the other."""
+        rows = self.conn.execute(
+            """
+            SELECT id, size_bytes FROM album_archives
+            WHERE album_id = %s AND (id = %s OR (status = 'ready' AND s3_key = %s))
+            ORDER BY kind FOR UPDATE
+            """,
+            (album_id, archive_id, key),
+        ).fetchall()
+        return next((int(size) for row_id, size in rows if str(row_id) != archive_id), None)
+
+    def _ready(self, archive_id: str, fingerprint: str, key: str, size: int, count: int) -> bool:
+        """False when nobody waits for this archive any more."""
+        row = self.conn.execute(
+            """
+            UPDATE album_archives SET status = 'ready', fingerprint = %s, s3_key = %s, size_bytes = %s,
+                file_count = %s, done_files = %s, built_at = now(), downloaded_at = NULL
+            WHERE id = %s AND status = 'building'
+            RETURNING id
+            """,
+            (fingerprint, key, size, count, count, archive_id),
+        ).fetchone()
+        return row is not None
 
     def _write(self, archive_id: str, key: str, files: list[content.Entry], expected: int) -> int:
         self.conn.execute(

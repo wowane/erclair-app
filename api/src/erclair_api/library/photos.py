@@ -26,6 +26,13 @@ def derivative_keys(user_id: uuid.UUID, sha: str) -> list[str]:
     return [f"library/{user_id}/{kind}/{sha[:2]}/{sha}.jpg" for kind in ("thumbs", "web")]
 
 
+def object_keys(
+    user_id: uuid.UUID, s3_key: str, thumb_key: str | None, web_key: str | None, sha: str
+) -> set[str]:
+    """Every object a photo owns."""
+    return {k for k in (s3_key, thumb_key, web_key) if k} | set(derivative_keys(user_id, sha))
+
+
 def delete_photos(user: User, ids: list[uuid.UUID]) -> int:
     """Permanently delete the user's photos among `ids`; others' and unknown ids are ignored.
 
@@ -39,8 +46,7 @@ def delete_photos(user: User, ids: list[uuid.UUID]) -> int:
         ).all()
     keys: set[str] = set()
     for s3_key, thumb_key, web_key, sha in rows:
-        keys.update(k for k in (s3_key, thumb_key, web_key) if k)
-        keys.update(derivative_keys(user.id, sha))
+        keys |= object_keys(user.id, s3_key, thumb_key, web_key, sha)
     if keys:
         try:
             storage().delete_keys(sorted(keys))

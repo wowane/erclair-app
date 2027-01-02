@@ -183,6 +183,7 @@ export const admin: Pick<Messages, "admin" | "newUser" | "userPage" | "audit" | 
         "photos.deleted": "Photos deleted",
         "photos.removed_from_album": "Photos removed from an album",
         "photos.added_to_album": "Photos moved to an album",
+        "library.purged": "Expired photos and albums deleted",
         "album.downloaded": "Album downloaded (.zip)",
       },
     },

@@ -3,13 +3,15 @@
 - The API only asks for an archive (`album_archives` row, `pending`); the worker builds it into the library bucket
   (nothing proxies image bytes) and the browser gets it through a signed URL, like a photo.
 - Asked for when a live album stops (after `LIVE_SETTLE`, for the photos still on their way), and on demand: an album
-  that never went live, or an archive deleted after `WORKER_ARCHIVE_RETENTION_DAYS` without download, is built when
-  someone asks. An archive is a cache: deleting it loses nothing.
+  that never went live, or an archive deleted after `WORKER_ARCHIVE_RETENTION_DAYS` without download or by the expiry
+  (expiry.py), is built when someone asks. An archive is a cache: deleting it loses nothing.
 - Its content is described by lines `<sha256>:<source>` (`content`), whose sha256 is the archive's fingerprint: the
   worker computes the same (shared test vector). A ready archive whose fingerprint no longer matches the album is
   *stale*: never served, built again on request.
 - Asking again for an archive that is up to date, or already on its way, does nothing: a guest cannot make the worker
   build more than once per change of the album.
+- Two archives of an album with the same content share one file: whoever deletes an archive leaves a file another one
+  still uses. Whoever locks several rows does it by album, then kind, or two could wait for each other.
 - Guests never get a RAW: their archive holds the JPEG originals and the web size of the RAW-only shots (a RAW whose
   JPEG twin, same name, is in the album adds nothing). The camera roll has no archive.
 """

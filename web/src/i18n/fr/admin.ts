@@ -181,6 +181,7 @@ export const admin = {
       "photos.deleted": "Photos supprimées",
       "photos.removed_from_album": "Photos retirées d'un album",
       "photos.added_to_album": "Photos déplacées vers un album",
+      "library.purged": "Photos et albums expirés supprimés",
       "album.downloaded": "Album téléchargé (.zip)",
     },
   },

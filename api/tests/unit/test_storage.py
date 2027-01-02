@@ -8,6 +8,7 @@ from botocore.stub import Stubber
 from fakes import make_config
 
 from erclair_api.integrations.storage import HEALTH_TTL, Storage, attachment
+from erclair_api.library import expiry
 
 LIBRARY = "erclair-library"
 
@@ -65,6 +66,53 @@ def test_delete_keys_batches_by_a_thousand(storage):
         )
     storage.delete_keys(keys)
     storage.delete_keys([])  # no request at all
+
+
+@pytest.fixture
+def bounded():
+    s = Storage(make_config())
+    with Stubber(s.bounded) as stub:
+        s.stub = stub
+        yield s
+        stub.assert_no_pending_responses()
+
+
+def deleting(keys: list[str]) -> dict:
+    return {"Bucket": LIBRARY, "Delete": {"Objects": [{"Key": k} for k in keys], "Quiet": True}}
+
+
+def test_try_delete_tells_what_s3_refuses(bounded, caplog):
+    """S3 answers 200 and lists the objects it kept; one already gone is not a refusal."""
+    keys = ["library/u/a.jpg", "library/u/b.jpg", "library/u/c.jpg"]
+    errors = [{"Key": keys[0], "Code": "AccessDenied"}, {"Key": keys[1], "Code": "NoSuchKey"}]
+    bounded.stub.add_response("delete_objects", {"Errors": errors}, deleting(keys))
+    assert bounded.try_delete(keys) == {keys[0]}
+    assert "refused to delete 1 objects (AccessDenied)" in caplog.text
+    assert bounded.try_delete([]) == set()  # no request at all
+
+
+@pytest.mark.parametrize("error", [{"Code": "InternalError"}, {"Key": "a.jpg", "Code": "InternalError"}])
+def test_try_delete_trusts_nothing_when_it_cannot_tell_which(bounded, error):
+    keys = ["library/u/a.jpg", "library/u/b.jpg"]
+    bounded.stub.add_response("delete_objects", {"Errors": [error]}, deleting(keys))
+    assert bounded.try_delete(keys) == set(keys)
+
+
+def test_list_archives_goes_by_folder(bounded):
+    prefix = "library/u/archives/a/"
+    bounded.stub.add_response(
+        "list_objects_v2", {"Contents": [obj(f"{prefix}f.zip")]}, {"Bucket": LIBRARY, "Prefix": prefix}
+    )
+    assert bounded.list_archives("u", "a") == [f"{prefix}f.zip"]
+
+
+def test_what_expires_never_waits_long_for_s3(bounded):
+    """Two requests at most are under way when the time of a call is up (library/expiry.py)."""
+    config = bounded.bounded.meta.config
+    assert config.retries["total_max_attempts"] == 1
+    assert (
+        expiry.BUDGET + 2 * (config.connect_timeout + config.read_timeout) < 30
+    )  # gunicorn's default timeout
 
 
 @pytest.fixture
