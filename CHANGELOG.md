@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.0](https://github.com/wowane/erclair-app/compare/v0.8.0...v0.9.0) (2027-01-02)
+
+
+### Features
+
+* **library:** add an expiry for photos and albums ([#93](https://github.com/wowane/erclair-app/issues/93)) ([6687436](https://github.com/wowane/erclair-app/commit/6687436026b098347da71b8f9d79141d939af51e))
+
 ## [0.8.0](https://github.com/wowane/erclair-app/compare/v0.7.0...v0.8.0) (2027-01-02)
 
 
