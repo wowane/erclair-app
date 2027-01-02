@@ -68,6 +68,8 @@ SETTINGS = (
     Setting("storage", "API_S3_LIBRARY_BUCKET", "s3_library_bucket"),
     Setting("storage", "API_S3_ACCESS_KEY_ID", "s3_access_key_id", secret=True),
     Setting("storage", "API_S3_SECRET_ACCESS_KEY", "s3_secret_access_key", secret=True),
+    Setting("storage", "API_LIBRARY_EXPIRY_DAYS", "library_expiry_days"),
+    Setting("storage", "API_LIBRARY_EXPIRED_TOKEN", "library_expired_token", secret=True),
 )
 
 

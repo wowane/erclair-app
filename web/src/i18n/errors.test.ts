@@ -13,6 +13,7 @@ const NOT_SHOWN: Record<string, string> = {
   invalid_input: "shown per field (errors.byField)",
   json_required: "CSRF guard: the client always sends JSON",
   invalid_cursor: "cursors come from the API, never from a person",
+  storage_backend: "only the scheduled job that deletes expired photos gets it",
 };
 
 const API_SRC = fileURLToPath(new URL("../../../api/src/erclair_api", import.meta.url));

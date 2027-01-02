@@ -88,6 +88,7 @@ ACTIONS = (
     "photos.deleted",
     "photos.removed_from_album",
     "photos.added_to_album",
+    "library.purged",  # expired photos and albums, by the scheduled job
 )
 
 _UNSET = object()

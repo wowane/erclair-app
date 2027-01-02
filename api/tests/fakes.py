@@ -140,6 +140,7 @@ class FakeStorage:
         self.deleted_prefixes: list[str] = []
         self.deleted_keys: list[str] = []
         self.state = "ok"  # what `check` and `health` report
+        self.refused: set[str] = set()  # objects S3 does not let go
 
     def check(self) -> str:
         return self.state
@@ -164,6 +165,15 @@ class FakeStorage:
         self.deleted_keys.extend(keys)
         for key in keys:
             self.objects.pop(key, None)
+
+    def try_delete(self, keys: list[str]) -> set[str]:
+        assert len(keys) <= 1000  # the S3 maximum
+        self.delete_keys([k for k in keys if k not in self.refused])
+        return self.refused & set(keys)
+
+    def list_archives(self, user_id: str, album_id: str) -> list[str]:
+        prefix = f"library/{user_id}/archives/{album_id}/"
+        return [k for k in self.objects if k.startswith(prefix)]
 
     def put(self, key: str, body: bytes, content_type: str) -> None:
         self.objects[key] = len(body)

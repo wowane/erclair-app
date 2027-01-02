@@ -82,7 +82,11 @@ class Body:
         return self.data
 
 
-class NoSuchKey(Exception):
+class ClientError(Exception):
+    pass
+
+
+class NoSuchKey(ClientError):
     pass
 
 
@@ -93,6 +97,7 @@ class FakeS3:
     """The library bucket, in a dict: every call must name it and a `library/` key (or the fake fails the test)."""
 
     class exceptions:
+        ClientError = ClientError
         NoSuchKey = NoSuchKey
 
     def __init__(self):
@@ -111,6 +116,12 @@ class FakeS3:
         if Key not in self.objects:
             raise NoSuchKey(Key)
         return {"Body": Body(self.objects[Key]), "ContentLength": len(self.objects[Key])}
+
+    def head_object(self, Bucket, Key):
+        self.check(Bucket, Key)
+        if Key not in self.objects:
+            raise ClientError("404")  # no body, so never a NoSuchKey
+        return {"ContentLength": len(self.objects[Key])}
 
     def put_object(self, Bucket, Key, Body, ContentType=None):
         self.check(Bucket, Key)
@@ -327,6 +338,8 @@ class FakeDB:
         if sql.startswith("SELECT id FROM photos WHERE user_id"):
             ids = [f"p{i}" for i, p in enumerate(self.photos, 1) if p[0] == params[0] and p[6] == params[1]]
             return Result((ids[0],) if ids else None)
+        if sql.startswith("SELECT 1 FROM photos WHERE id"):
+            return Result((1,) if params[0] in self.status and params[0] not in self.deleted else None)
         if sql.startswith("INSERT INTO import_events"):
             cols = ("user_id", "received_at", "file_name", "ftp_path", "size_bytes", "outcome")
             event = dict(zip((*cols, "reason", "stored_bytes", "photo_id"), params, strict=True))

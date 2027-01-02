@@ -1,5 +1,7 @@
-"""Cookie sessions stored in Postgres, plus the @login_required / @admin_required guards."""
+"""Cookie sessions stored in Postgres, plus the guards of the routes: @login_required, @admin_required, and
+@library_token_required for the one a scheduled job calls."""
 
+import hmac
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from functools import wraps
@@ -72,7 +74,7 @@ def current_user() -> User | None:
 _SETUP_PATHS = ("/api/auth/me", "/api/me/mfa")
 
 
-Access = Literal["user", "admin"]
+Access = Literal["user", "admin", "token"]
 
 # What each guard returned, and who it lets in.
 _guarded: dict[Callable, Access] = {}
@@ -113,4 +115,23 @@ def admin_required(fn):
         return fn(*args, **kwargs)
 
     _guarded[wrapper] = "admin"
+    return wrapper
+
+
+def library_token_required(fn):
+    """Lets in whoever sends `API_LIBRARY_EXPIRED_TOKEN` as a bearer token, and nobody else: a session, the admin's
+    included, opens nothing here. Without that variable the route does not exist."""
+
+    @wraps(fn)
+    def wrapper(*args, **kwargs):
+        expected = current_app.config["CFG"].library_expired_token
+        if not expected:
+            raise ApiError(404, "not_found", "Resource not found.")
+        sent = request.authorization
+        token = (sent.token or "") if sent and sent.type == "bearer" else ""
+        if not hmac.compare_digest(token.encode(), expected.encode()):
+            raise ApiError(401, "unauthenticated", "A valid bearer token is required.")
+        return fn(*args, **kwargs)
+
+    _guarded[wrapper] = "token"
     return wrapper

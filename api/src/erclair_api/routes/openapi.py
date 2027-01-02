@@ -1,7 +1,7 @@
 """OpenAPI 3.1 description of the API, generated from the routes themselves.
 
 Nothing is written by hand: paths, methods, path parameters come from Flask's URL map, the summary from
-each view's docstring, the access level from `login_required` / `admin_required`, and request bodies from the
+each view's docstring, the access level from its guard (auth/sessions.py), and request bodies from the
 pydantic model a view passes to `parse(...)`. Served (admin only) at /api/openapi.json and /api/docs.
 """
 
@@ -20,7 +20,12 @@ _PARSE = re.compile(r"\bparse\((\w+)\)")
 _QUERY = re.compile(r"request\.args\.get\(\s*\"(\w+)\"")
 _STATUS = re.compile(r"""return [^\n]*?,\s*(20\d)\s*$""", re.MULTILINE)
 _RULE_PARAM = re.compile(r"<(?:(\w+):)?(\w+)>")
-_ACCESS_ERRORS = {"user": {"401": "unauthenticated"}, "admin": {"401": "unauthenticated", "403": "forbidden"}}
+_ACCESS_ERRORS = {
+    "user": {"401": "unauthenticated"},
+    "admin": {"401": "unauthenticated", "403": "forbidden"},
+    "token": {"401": "unauthenticated"},
+}
+_SCHEMES = {"user": "session", "admin": "session", "token": "library_token"}
 
 
 def _models(source: str) -> list[type[BaseModel]]:
@@ -38,7 +43,7 @@ def _operation(app: Flask, endpoint: str, components: dict) -> dict:
         "tags": [endpoint.split(".")[0]],
         "summary": doc.split("\n\n")[0].replace("\n", " ")
         or endpoint.split(".")[-1].replace("_", " ").capitalize(),
-        "security": [{"session": []}] if access else [],
+        "security": [{_SCHEMES[access]: []}] if access else [],
     }
     if len(doc.split("\n\n")) > 1:
         op["description"] = doc.split("\n\n", 1)[1].replace("\n", " ")
@@ -122,7 +127,12 @@ def build_spec(app: Flask) -> dict:
                 "in": "cookie",
                 "name": sessions.COOKIE,
                 "description": "Session cookie set by POST /api/auth/login. Writes must be application/json.",
-            }
+            },
+            "library_token": {
+                "type": "http",
+                "scheme": "bearer",
+                "description": "API_LIBRARY_EXPIRED_TOKEN, for the scheduled job that deletes expired photos.",
+            },
         },
     }
     return {

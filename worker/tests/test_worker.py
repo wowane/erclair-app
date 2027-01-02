@@ -401,6 +401,65 @@ def test_replaying_a_crashed_ingest_is_harmless(worker, s3, db, sftpgo):
     assert len(s3.keys("library/u-ana/originals/")) == 1
 
 
+def test_an_original_deleted_while_it_was_stored_is_stored_again(worker, s3, db, sftpgo, monkeypatch):
+    """The camera sends again a photo that expired: the API deletes the objects between our copy and our insert."""
+    photo = camera_jpeg(800, 600)
+    record = worker._record
+
+    def deleted_first(owner, up, dest, *args):
+        del s3.objects[dest]
+        return record(owner, up, dest, *args)
+
+    monkeypatch.setattr(worker, "_record", deleted_first)
+    upload(sftpgo, "ingest/ana/DSC1.JPG", photo)
+    assert worker.scan() == 1
+    assert s3.objects[db.photos[0][3]] == photo
+    assert s3.content_types[db.photos[0][3]] == "image/jpeg"
+    assert db.status["p1"] == "ready" and sftpgo.keys("processing/") == []
+
+
+def test_a_photo_deleted_as_soon_as_it_is_stored_leaves_no_file(worker, s3, db, sftpgo, monkeypatch):
+    """The photographer deletes it between our insert and the check that its original is there."""
+    record = worker._record
+
+    def deleted_right_after(owner, up, dest, *args):
+        photo_id = record(owner, up, dest, *args)
+        db.deleted.add(photo_id)
+        del s3.objects[dest]
+        return photo_id
+
+    monkeypatch.setattr(worker, "_record", deleted_right_after)
+    upload(sftpgo, "ingest/ana/DSC1.JPG", camera_jpeg(800, 600))
+    assert worker.scan() == 1
+    assert s3.objects == {} and sftpgo.keys("processing/") == []
+
+
+def test_a_duplicate_of_a_photo_deleted_meanwhile_is_not_lost(worker, s3, db, sftpgo, monkeypatch, caplog):
+    """The API deletes the photo between our insert, which found it, and the look-up of what it duplicates."""
+    photo = camera_jpeg(800, 600)
+    upload(sftpgo, "ingest/ana/DSC1.JPG", photo)
+    worker.scan()
+    execute = db.execute
+
+    def deleted_before_the_lookup(sql, params):
+        if sql.startswith("SELECT id FROM photos WHERE user_id"):
+            assert "FOR KEY SHARE" in sql  # else a deletion not committed yet goes unseen
+            s3.objects.clear()
+            db.photos.clear()
+            monkeypatch.setattr(db, "execute", execute)
+        return execute(sql, params)
+
+    monkeypatch.setattr(db, "execute", deleted_before_the_lookup)
+    upload(sftpgo, "ingest/ana/DSC1-again.JPG", photo)
+    assert worker.scan() == 0 and "will retry" in caplog.text
+    assert len(sftpgo.keys("processing/")) == 1  # still claimed
+    assert [e["outcome"] for e in db.events] == ["stored"]  # not logged as a duplicate
+
+    assert worker.scan() == 1
+    assert s3.objects[db.photos[0][3]] == photo and sftpgo.keys("processing/") == []
+    assert [e["outcome"] for e in db.events] == ["stored", "stored"]
+
+
 # -- main loop ---------------------------------------------------------------------
 
 

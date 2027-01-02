@@ -6,10 +6,12 @@ suite can run against a dev stack without touching existing data.
 Env (`make e2e` passes the API's file, api/.env, and the library bucket of its instance): API_ADMIN_LOGIN, API_ADMIN_PASSWORD,
 E2E_WEB_URL (default http://localhost:3001), API_FTP_PUBLIC_HOST / API_FTP_PUBLIC_PORT, API_S3_PUBLIC_ENDPOINT,
 API_S3_REGION, API_S3_ACCESS_KEY_ID, API_S3_SECRET_ACCESS_KEY, API_SFTPGO_URL, API_SFTPGO_SERVICE_PASSWORD,
-E2E_SFTPGO_SERVICE_USER, E2E_S3_LIBRARY_BUCKET, E2E_MAILPIT_URL (default http://localhost:8025).
+E2E_SFTPGO_SERVICE_USER, E2E_S3_LIBRARY_BUCKET, E2E_MAILPIT_URL (default http://localhost:8025); for the expiry only,
+which `make e2e` alone sets since it deletes for good: E2E_LIBRARY_EXPIRED_TOKEN, E2E_DATABASE, E2E_DATABASE_USER.
 """
 
 import os
+import subprocess
 import uuid
 from collections.abc import Callable, Iterator
 
@@ -18,7 +20,7 @@ import pytest
 import requests
 from botocore.config import Config as BotoConfig
 from playwright.sync_api import expect
-from stack import WEB_URL, Api, Credentials, IngestArea, Photographer, wait_for
+from stack import ROOT, WEB_URL, Api, Credentials, IngestArea, Photographer, wait_for
 
 STARTUP_TIMEOUT = float(os.environ.get("E2E_STARTUP_TIMEOUT", "240"))
 
@@ -146,6 +148,30 @@ def service_credentials() -> Credentials:
 def ingest_area(sftpgo_url, service_credentials) -> IngestArea:
     """What cameras upload (and where the worker quarantines), as this instance's apps see it."""
     return IngestArea(sftpgo_url, service_credentials)
+
+
+@pytest.fixture(scope="session")
+def expired_token() -> str:
+    """What the scheduled job sends (API_LIBRARY_EXPIRED_TOKEN of this instance)."""
+    return _env("E2E_LIBRARY_EXPIRED_TOKEN")
+
+
+@pytest.fixture(scope="session")
+def age() -> Callable[[str, int], None]:
+    """Make everything a photographer has older by some days: only the database can, no API does."""
+    database, user = _env("E2E_DATABASE"), _env("E2E_DATABASE_USER")
+    assert database.endswith("_e2e"), "never on a database that holds real photos"
+    psql = ["docker", "compose", "exec", "-T", "postgres", "psql", "-qU", user, "-d", database]
+
+    def _age(user_id: str, days: int) -> None:
+        sql = "".join(
+            f"UPDATE {table} SET created_at = created_at - make_interval(days => :days) WHERE user_id = :'id';"
+            for table in ("photos", "albums")
+        )
+        options = ["-v", "ON_ERROR_STOP=1", "-v", f"days={days}", "-v", f"id={user_id}"]
+        subprocess.run([*psql, *options], input=sql, text=True, check=True, cwd=ROOT, timeout=30)
+
+    return _age
 
 
 @pytest.fixture(scope="session")

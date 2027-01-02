@@ -23,6 +23,8 @@ service_user=erclair-service-e2e
 data_dir=/srv/sftpgo/erclair-e2e
 log=$PWD/e2e/apps.log  # outside test-results/: pytest-playwright empties that one on start
 db=$pg_user:$pg_password@localhost:5432/${pg_db}_e2e
+# This instance deletes what is older than 7 days when a test asks (test_expiry.py makes its own photos older).
+expired_token=$(openssl rand -hex 32)
 uv_run=(uv run --locked --env-file .env)  # the app's own file for everything else; what is exported here wins
 
 for port in 5101 3101; do
@@ -47,7 +49,8 @@ api() {
   cd api
   export API_DATABASE_URL="postgresql+psycopg://$db" API_METRICS_PORT=0 \
     API_SFTPGO_SERVICE_USER="$service_user" API_SFTPGO_DATA_DIR="$data_dir" \
-    API_S3_LIBRARY_BUCKET="$library_bucket"
+    API_S3_LIBRARY_BUCKET="$library_bucket" \
+    API_LIBRARY_EXPIRY_DAYS=7 API_LIBRARY_EXPIRED_TOKEN="$expired_token"
   # Mail goes to the local Mailpit whatever api/.env says: a test never writes to anybody, nor costs anything.
   # Sign-up is left to the admin space, where the tests open it.
   export API_MAIL_PROVIDER=smtp API_MAIL_FROM="erclair e2e <noreply@erclair.test>" API_MAIL_DAILY_LIMIT= \
@@ -125,7 +128,8 @@ until ready; do
 done
 
 cd e2e
-export E2E_WEB_URL=$web E2E_SFTPGO_SERVICE_USER=$service_user E2E_S3_LIBRARY_BUCKET=$library_bucket
+export E2E_WEB_URL=$web E2E_SFTPGO_SERVICE_USER=$service_user E2E_S3_LIBRARY_BUCKET=$library_bucket \
+  E2E_LIBRARY_EXPIRED_TOKEN=$expired_token E2E_DATABASE=${pg_db}_e2e E2E_DATABASE_USER=$pg_user
 pytest=(uv run --locked --env-file ../api/.env python -m pytest)  # the admin, FTP and S3 settings of api/.env
 status=0
 # shellcheck disable=SC2086 # PYTEST_ARGS holds several arguments
