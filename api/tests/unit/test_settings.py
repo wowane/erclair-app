@@ -125,3 +125,20 @@ def test_requiring_two_factor_only_takes_true_or_false(bad):
 )
 def test_analytics_script_accepts_tags_and_bare_javascript(value):
     assert check("analytics_script", value) == value
+
+
+def test_open_sign_up_is_off_and_bounded_unless_asked():
+    defaults = {"signup_enabled": "false", "signup_daily_emails": "50", "signup_max_accounts": "100"}
+    defaults["mail_daily_limit"] = "0"  # no limit
+    for key, value in defaults.items():
+        d = settings.BY_KEY[key]
+        assert settings.resolve(d, {}, {}) == (value, "default")
+        assert settings.resolve(d, {}, {d.env: "nonsense"}) == (value, "default")
+        assert settings.resolve(d, {}, {d.env: "true" if key == "signup_enabled" else "7"})[1] == "env"
+
+
+@pytest.mark.parametrize("key", ["signup_daily_emails", "signup_max_accounts"])
+@pytest.mark.parametrize("bad", ["", "0", "-1", "1.5", "100001", "²"])
+def test_sign_up_limits_are_whole_numbers(key, bad):
+    with pytest.raises(ValueError):
+        check(key, bad)

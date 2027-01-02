@@ -39,6 +39,8 @@ export const account: Pick<Messages, "account"> = {
     emailLabel: "E-mail",
     emailPlaceholder: "you@example.com",
     emailSaved: "E-mail updated.",
+    emailPending:
+      "If this address is free, a link has just been sent to it: open it within 24 hours to confirm. Until then, your address does not change.",
     updated: "Password updated.",
     photoTitle: "Profile photo",
     photoHint: "Shown next to your name in the app. Frame it with your finger.",

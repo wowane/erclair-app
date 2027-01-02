@@ -159,6 +159,7 @@ export const admin = {
       "user.suspended": "Compte suspendu",
       "user.reactivated": "Compte réactivé",
       "user.deleted": "Compte supprimé",
+      "user.email_change_requested": "Changement d'e-mail demandé",
       "user.email_changed": "E-mail modifié",
       "user.web_password_reset": "Mot de passe web réinitialisé par un admin",
       "user.ftp_password_rotated": "Mot de passe FTP renouvelé",
@@ -166,6 +167,8 @@ export const admin = {
       "invitation.resent": "Invitation renvoyée",
       "invitation.revoked": "Invitation révoquée",
       "invitation.accepted": "Invitation acceptée",
+      "signup.requested": "Lien d'inscription demandé",
+      "signup.completed": "Compte créé par inscription",
       "settings.updated": "Réglages modifiés",
       "mail.banner_changed": "Bannière des e-mails modifiée",
       "branding.image_changed": "Logo ou icône modifiés",
@@ -233,7 +236,7 @@ export const admin = {
       hint: "Mesure d'audience ou suivi publicitaire (Umami, Google Ads…) sur les pages de l'application.",
       label: "Script de suivi",
       scope:
-        "Collez les balises <script> fournies par votre service, ou du JavaScript pur. Il s'exécute sur toutes les pages, connexion et albums partagés compris, sauf les liens d'invitation et de réinitialisation du mot de passe, et cette page. Rechargez pour appliquer un changement ; enregistrez un champ vide pour le retirer.",
+        "Collez les balises <script> fournies par votre service, ou du JavaScript pur. Il s'exécute sur toutes les pages, connexion et albums partagés compris, sauf les liens d'invitation, d'inscription et de réinitialisation du mot de passe, et cette page. Rechargez pour appliquer un changement ; enregistrez un champ vide pour le retirer.",
       warning:
         "Ce code peut lire et faire tout ce que peut le visiteur, y compris sur la page de connexion : ne collez que du code de confiance. Il vous revient d'informer les visiteurs et de recueillir leur consentement quand la loi l'exige.",
     },
@@ -291,6 +294,36 @@ export const admin = {
       unit: "jours",
       free: "S'applique aux invitations créées ou renvoyées à partir de maintenant.",
       range: "Un nombre entier de jours entre 1 et 90.",
+    },
+    signup: {
+      title: "Inscription libre",
+      hint: "N'importe qui peut créer un compte photographe après avoir confirmé son adresse e-mail. Chaque demande envoie un e-mail : les limites ci-dessous bornent ce que cela vous coûte.",
+      label: "Ouvrir les inscriptions",
+      free: "Effectif dès l'enregistrement. Les fermer annule aussi les liens déjà envoyés.",
+      off: "Non",
+      on: "Oui",
+      dailyEmails: {
+        label: "E-mails de confirmation par jour",
+        free: "Inscriptions et changements d'adresse réunis. Une fois atteint, ils sont en pause le temps que les envois précédents aient plus de 24 heures.",
+      },
+      maxAccounts: {
+        label: "Nombre maximum de photographes",
+        free: "Les inscriptions se ferment à ce nombre. Vous pouvez toujours inviter quelqu'un.",
+      },
+      dailyLimit: {
+        label: "E-mails automatiques par jour",
+        free: "Inscriptions, changements d'adresse, mots de passe oubliés et codes de connexion réunis. 0 : sans limite. Une fois atteint, plus aucun ne part : gardez-le bien au-dessus des e-mails de confirmation.",
+      },
+      range: (min: number, max: number) => `Un nombre entier entre ${min} et ${max}.`,
+      open: (o: { accounts: number; maxAccounts: string; emails: number; maxEmails: string; all: number }) =>
+        `Ouvertes. Photographes : ${o.accounts} sur ${o.maxAccounts}. Ces dernières 24 heures : ${o.emails} e-mails de confirmation sur ${o.maxEmails}, ${o.all} e-mails automatiques en tout.`,
+      blocked: {
+        mail: "Les inscriptions restent fermées tant que l'envoi d'e-mails n'est pas configuré.",
+        full: "Les inscriptions sont fermées : l'instance a autant de photographes que vous l'autorisez.",
+      },
+      setUpMail: "Configurer l'e-mail",
+      noVisitorLimit:
+        "L'API ne peut pas distinguer les visiteurs : définissez API_TRUSTED_PROXIES pour limiter aussi les demandes de chacun.",
     },
     publicUrl: {
       title: "Adresse de l'instance",

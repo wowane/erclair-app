@@ -48,6 +48,11 @@ api() {
   export API_DATABASE_URL="postgresql+psycopg://$db" API_METRICS_PORT=0 \
     API_SFTPGO_SERVICE_USER="$service_user" API_SFTPGO_DATA_DIR="$data_dir" \
     API_S3_LIBRARY_BUCKET="$library_bucket"
+  # Mail goes to the local Mailpit whatever api/.env says: a test never writes to anybody, nor costs anything.
+  # Sign-up is left to the admin space, where the tests open it.
+  export API_MAIL_PROVIDER=smtp API_MAIL_FROM="erclair e2e <noreply@erclair.test>" API_MAIL_DAILY_LIMIT= \
+    API_SMTP_HOST=localhost API_SMTP_PORT=1025 API_SMTP_SECURITY=none API_SMTP_USER= API_SMTP_PASSWORD= \
+    API_SIGNUP_ENABLED= API_SIGNUP_DAILY_EMAILS= API_SIGNUP_MAX_ACCOUNTS=
   "${uv_run[@]}" python -m alembic upgrade head
   "${uv_run[@]}" python -m flask --app erclair_api seed
   exec "${uv_run[@]}" python -m flask --app erclair_api run --port 5101

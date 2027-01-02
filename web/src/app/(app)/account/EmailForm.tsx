@@ -1,23 +1,28 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 
 import { Icon } from "@/components/ui/Icon";
 import { useAction } from "@/components/ui/useAction";
 import { t } from "@/i18n";
 import { call } from "@/lib/api/client";
 
-/** The e-mail address is the only sign-in detail a person can change: the login is also their FTP username. */
+/** The e-mail address is the only sign-in detail a person can change: the login is also their FTP username.
+ *  A new one is used once the link sent to it is followed (`pending`), when the instance can send e-mail. */
 export function EmailForm({ email }: { email: string | null }) {
   const router = useRouter();
   const { busy, done, run, fieldError, formError } = useAction();
+  const [pending, setPending] = useState(false);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
-    if (await run(() => call("PUT", "/me/email", { email: String(form.get("email") ?? "").trim() || null }))) {
-      router.refresh();
-    }
+    const email = String(form.get("email") ?? "").trim() || null;
+    const saved = await run(async () =>
+      setPending((await call<{ pending: boolean }>("PUT", "/me/email", { email })).pending),
+    );
+    if (saved) router.refresh();
   }
 
   const fieldErr = fieldError("email");
@@ -31,9 +36,14 @@ export function EmailForm({ email }: { email: string | null }) {
         </p>
       </div>
       {(done || formError) && (
-        <p className={`alert ${done ? "alert-ok" : ""}`} role={done ? "status" : "alert"}>
+        <p
+          className={`alert ${done ? "alert-ok" : ""}`}
+          role={done ? "status" : "alert"}
+          id={done ? "email-saved" : undefined}
+          data-pending={done ? pending : undefined}
+        >
           <Icon name={done ? "check" : "alert"} />
-          {done ? t.account.emailSaved : formError}
+          {done ? (pending ? t.account.emailPending : t.account.emailSaved) : formError}
         </p>
       )}
       <div className="field">

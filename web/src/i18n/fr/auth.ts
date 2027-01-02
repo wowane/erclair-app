@@ -1,4 +1,4 @@
-/** Signing in, second factors, forgotten password, invitation sign-up. */
+/** Signing in, second factors, forgotten password, sign-up (open or by invitation). */
 export const auth = {
   login: {
     title: "Connexion",
@@ -11,6 +11,8 @@ export const auth = {
     hidePassword: "Masquer le mot de passe",
     submit: "Se connecter",
     forgot: "Mot de passe oublié ?",
+    noAccountYet: "Pas encore de compte ?",
+    signUp: "Créer un compte",
     noAccount: (app: string) =>
       `Pas encore de compte ? L'accès se fait sur invitation : demandez-la à l'administrateur de ${app}.`,
   },
@@ -171,6 +173,37 @@ export const auth = {
     doneTitle: "Mot de passe modifié",
     doneText: "Vous pouvez vous connecter avec votre nouveau mot de passe.",
     toLogin: "Se connecter",
+  },
+  signup: {
+    title: "Créer un compte",
+    heading: "Créez votre compte",
+    lede: (app: string) => `Commencez par votre adresse e-mail : ${app} y envoie un lien pour la confirmer.`,
+    email: "Adresse e-mail",
+    emailHint: "Elle sert à confirmer votre inscription et à retrouver votre mot de passe.",
+    submit: "Recevoir le lien",
+    sentTitle: "Vérifiez votre messagerie",
+    sentText:
+      "Si cette adresse n'a pas encore de compte, un e-mail vient de partir avec un lien valable 24 heures. Pensez à regarder dans vos courriers indésirables.",
+    alreadyText: "Vous avez déjà un compte ? Aucun e-mail ne partira : connectez-vous.",
+    alreadyReset: "Mot de passe oublié ?",
+    closedTitle: "Les inscriptions sont fermées",
+    closedText: (app: string) =>
+      `${app} n'accepte pas de nouveau compte pour le moment. Demandez une invitation à l'administrateur.`,
+    invalidText: "Il a peut-être expiré ou déjà servi. Vous pouvez en demander un nouveau.",
+    askAgain: "Demander un nouveau lien",
+    back: "Retour à la connexion",
+  },
+  emailChange: {
+    title: "Confirmer l'adresse",
+    heading: "Confirmez votre adresse",
+    lede: (email: string, app: string) => `${email} deviendra l'adresse e-mail de votre compte ${app}.`,
+    confirm: "Confirmer cette adresse",
+    notYou: "Si vous n'avez rien demandé, fermez cette page : rien ne change.",
+    doneTitle: "Adresse confirmée",
+    doneText: (email: string) => `Votre compte utilise maintenant ${email}.`,
+    invalidTitle: "Ce lien n'est plus valable",
+    invalidText: "Il a peut-être expiré ou déjà servi. Vous pouvez en demander un nouveau depuis votre compte.",
+    toAccount: "Ouvrir mon compte",
   },
   join: {
     title: "Créer votre compte",

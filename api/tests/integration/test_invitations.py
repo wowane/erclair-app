@@ -14,7 +14,7 @@ class Outbox:
         self.sent = []
         self.fail = False
 
-    def __call__(self, to, subject, body, html=None, cfg=None):
+    def __call__(self, to, subject, body, html=None, cfg=None, *, kind):
         if self.fail:
             raise transport.MailError(
                 "mail_failed", "The SMTP server could not be reached or refused the message."

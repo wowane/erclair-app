@@ -35,3 +35,13 @@ def client_address(peer: str | None, forwarded_for: str, trusted: Networks) -> s
             break
         client = hop
     return str(client)
+
+
+def client_group(peer: str | None, forwarded_for: str, trusted: Networks) -> str | None:
+    """Who a limit per visitor counts: the client's address, or its /64 in IPv6 (one line gets a whole /64).
+    None when it is not known: without trusted proxies every visitor has the web app's address, and counting
+    it would let one person use up everybody's share."""
+    client = _address(client_address(peer, forwarded_for, trusted))
+    if client is None or not trusted or any(client in network for network in trusted):
+        return None
+    return str(ip_network((client, 64), strict=False)) if client.version == 6 else str(client)

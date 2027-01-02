@@ -1,7 +1,7 @@
 import type { Messages } from "../fr";
 
-/** Signing in, second factors, forgotten password, invitation sign-up. */
-export const auth: Pick<Messages, "login" | "mfa" | "forgot" | "reset" | "join"> = {
+/** Signing in, second factors, forgotten password, sign-up (open or by invitation), new address. */
+export const auth: Pick<Messages, "login" | "mfa" | "forgot" | "reset" | "signup" | "emailChange" | "join"> = {
   login: {
     title: "Sign in",
     foot: "JPEG and RAW, sent straight from your camera.",
@@ -13,6 +13,8 @@ export const auth: Pick<Messages, "login" | "mfa" | "forgot" | "reset" | "join">
     hidePassword: "Hide password",
     submit: "Sign in",
     forgot: "Forgot your password?",
+    noAccountYet: "No account yet?",
+    signUp: "Create one",
     noAccount: (app: string) => `No account yet? Access is by invitation: ask the ${app} administrator.`,
   },
   mfa: {
@@ -170,6 +172,37 @@ export const auth: Pick<Messages, "login" | "mfa" | "forgot" | "reset" | "join">
     doneTitle: "Password changed",
     doneText: "You can now sign in with your new password.",
     toLogin: "Sign in",
+  },
+  signup: {
+    title: "Create an account",
+    heading: "Create your account",
+    lede: (app: string) => `Start with your e-mail address: ${app} sends a link there to confirm it.`,
+    email: "E-mail address",
+    emailHint: "It confirms your sign-up and lets you recover your password.",
+    submit: "Send me the link",
+    sentTitle: "Check your inbox",
+    sentText:
+      "If this address has no account yet, an e-mail is on its way with a link valid for 24 hours. Look in your junk mail too.",
+    alreadyText: "Already have an account? No e-mail will come: sign in instead.",
+    alreadyReset: "Forgot your password?",
+    closedTitle: "Sign-up is closed",
+    closedText: (app: string) =>
+      `${app} does not accept new accounts at the moment. Ask the administrator for an invitation.`,
+    invalidText: "It may have expired or been used already. You can ask for a new one.",
+    askAgain: "Ask for a new link",
+    back: "Back to sign in",
+  },
+  emailChange: {
+    title: "Confirm your address",
+    heading: "Confirm your address",
+    lede: (email: string, app: string) => `${email} will become the e-mail address of your ${app} account.`,
+    confirm: "Confirm this address",
+    notYou: "If you did not ask for this, close this page: nothing changes.",
+    doneTitle: "Address confirmed",
+    doneText: (email: string) => `Your account now uses ${email}.`,
+    invalidTitle: "This link is no longer valid",
+    invalidText: "It may have expired or been used already. You can ask for a new one from your account.",
+    toAccount: "Open my account",
   },
   join: {
     title: "Create your account",

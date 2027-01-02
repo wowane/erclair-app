@@ -8,6 +8,7 @@ import pytest
 from authenticator import Authenticator
 from sqlalchemy import text
 
+from erclair_api.accounts import email_changes
 from erclair_api.auth import mfa
 from erclair_api.auth.mfa import email_code, passkeys
 from erclair_api.db import session_scope
@@ -15,7 +16,7 @@ from erclair_api.mail import transport
 from erclair_api.security import totp
 
 from .test_metrics import sample
-from .test_password_reset import Outbox
+from .test_password_reset import Outbox, change_address
 
 PUBLIC_URL = "https://photos.example.test"
 ME = "/api/me/mfa"
@@ -33,6 +34,7 @@ def unset_env(monkeypatch):
     ):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setattr(email_code, "_run_in_background", lambda job: job())
+    monkeypatch.setattr(email_changes, "_run_in_background", lambda job: job())
 
 
 @pytest.fixture(autouse=True)
@@ -475,6 +477,17 @@ def test_codes_are_not_sent_too_often(app, photographer, outbox, monkeypatch):
     assert send().status_code == 429
 
 
+def test_codes_are_limited_per_account_however_many_sign_ins(app, photographer, outbox):
+    enable_email(photographer.client, photographer, outbox)
+    answers = []
+    for _ in range(10):  # the code that set it up was the first of the day
+        token = sign_in(app, photographer)[1].json["mfa_token"]
+        answers.append(app.test_client().post("/api/auth/mfa/email", json={"mfa_token": token}))
+    assert [r.status_code for r in answers] == [200] * 9 + [429]
+    assert answers[-1].json["error"] == "mail_limit_reached"
+    assert len(outbox.sent) == 10
+
+
 def test_the_e_mail_method_is_not_offered_to_whoever_did_not_set_it_up(app, photographer, outbox, clock):
     enrol_totp(photographer.client, photographer, clock)
     token = sign_in(app, photographer)[1].json["mfa_token"]
@@ -485,7 +498,7 @@ def test_the_e_mail_method_is_not_offered_to_whoever_did_not_set_it_up(app, phot
 def test_changing_the_address_turns_the_e_mail_factor_off(photographer, outbox):
     c = photographer.client
     enable_email(c, photographer, outbox)
-    assert c.put("/api/me/email", json={"email": "new@erclair.test"}).status_code == 200
+    change_address(photographer, outbox, "new@erclair.test")
     s = c.get(ME).json
     assert (s["email"]["enabled"], s["enabled"], s["recovery_remaining"]) == (False, False, 0)
 

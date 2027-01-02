@@ -63,6 +63,7 @@ ACTIONS = (
     "user.suspended",
     "user.reactivated",
     "user.deleted",
+    "user.email_change_requested",
     "user.email_changed",
     "user.web_password_reset",  # by an admin
     "user.ftp_password_rotated",
@@ -70,6 +71,8 @@ ACTIONS = (
     "invitation.resent",
     "invitation.revoked",
     "invitation.accepted",
+    "signup.requested",
+    "signup.completed",
     # instance
     "settings.updated",
     "mail.banner_changed",

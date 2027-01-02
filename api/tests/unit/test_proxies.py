@@ -1,7 +1,7 @@
 import pytest
 
 from erclair_api.config import Config
-from erclair_api.security.proxies import client_address, parse_networks
+from erclair_api.security.proxies import client_address, client_group, parse_networks
 
 WEB = "172.30.0.10"
 TRUSTED = parse_networks(f"{WEB}, 10.0.0.0/8, fd00::/8")
@@ -34,6 +34,22 @@ def test_client_address(peer, forwarded, expected):
 
 def test_no_trusted_proxy_ignores_the_header():
     assert client_address(WEB, "6.6.6.6", ()) == WEB
+
+
+@pytest.mark.parametrize(
+    ("peer", "forwarded", "trusted", "expected"),
+    [
+        (WEB, "203.0.113.7", TRUSTED, "203.0.113.7"),
+        (WEB, "2001:db8:1:2:3:4:5:6", TRUSTED, "2001:db8:1:2::/64"),
+        # Not known: nobody is trusted to say, or the header brings nothing more than a proxy
+        (WEB, "203.0.113.7", (), None),
+        (WEB, "", TRUSTED, None),
+        (WEB, "10.2.2.2", TRUSTED, None),
+        (None, "203.0.113.7", TRUSTED, None),
+    ],
+)
+def test_client_group(peer, forwarded, trusted, expected):
+    assert client_group(peer, forwarded, trusted) == expected
 
 
 def test_networks_are_addresses_or_ranges():

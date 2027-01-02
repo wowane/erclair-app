@@ -2,12 +2,15 @@
 
 import re
 import uuid
+from collections.abc import Callable
 
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
 
 from ..auth import mfa, password_resets
 from ..auth.sessions import revoke_user_sessions
-from ..db import session_scope
+from ..db import constraint_of, session_scope
 from ..db.models import Role, User
 from ..errors import ApiError
 from ..security.passwords import (
@@ -33,8 +36,15 @@ def raise_reserved_password(field: str) -> None:
     )
 
 
-def create_photographer(name: str, login: str, email: str | None, web_password: str | None = None) -> dict:
+def create_photographer(
+    name: str,
+    login: str,
+    email: str | None,
+    web_password: str | None = None,
+    admit: Callable[[Session], None] | None = None,
+) -> dict:
     """`web_password` is the one the person chose (invitation); omitted, one is generated for the admin to hand over.
+    `admit` may still refuse, in the transaction that writes the account.
 
     The login is also the FTP username (and the SFTPGo account name): the person has one identifier."""
     login = login.strip().lower()
@@ -75,7 +85,13 @@ def create_photographer(name: str, login: str, email: str | None, web_password: 
                 role=Role.photographer,
                 ftp_username=login,
             )
+            if admit:
+                admit(db)
             db.add(user)
+    except IntegrityError as e:  # taken since the check above
+        sftpgo().delete_user(login)
+        field = "email" if "email" in constraint_of(e) else "login"
+        raise ApiError(409, f"{field}_taken", f"An account already uses this {field}.", field=field) from None
     except Exception:
         sftpgo().delete_user(login)
         raise
@@ -137,7 +153,7 @@ def sync_admin(login: str, password: str, email: str) -> str:
         if email_or_none:
             taken = db.scalar(select(User.id).where(User.email == email_or_none))
             if taken and (user is None or taken != user.id):
-                raise ValueError(f"email {email_or_none!r} already belongs to another account")
+                raise ValueError("the e-mail already belongs to another account")  # logged: no address
         if user is None:
             db.add(
                 User(
@@ -192,21 +208,16 @@ def delete_user(user: User) -> None:
         db.delete(db.get_one(User, user.id))
 
 
-def change_email(user: User, email: str | None) -> dict:
-    """The e-mail address is contact only and the one thing a person can change about their sign-in details."""
-    if user.role == Role.admin:
-        raise ApiError(400, "managed_by_deployment", "The administrator's e-mail is set by the deployment.")
-    email = (email or "").strip().lower() or None
-    with session_scope() as db:
-        if email and db.scalar(select(User.id).where(User.email == email, User.id != user.id)):
-            raise ApiError(409, "email_taken", "An account already uses this email.", field="email")
-        row = db.get_one(User, user.id)
-        if row.email != email:
-            password_resets.close_open(user.id, db)  # a link sent to the old address must not work any more
-            mfa.email_changed(db, row)  # nor a sign-in code
-        row.email = email
-        db.flush()
-        return serialize_user(row)
+def set_email(db, row: User, email: str | None) -> None:
+    """Give the account another address (see email_changes.py, which has it confirmed first)."""
+    if row.email == email:
+        return
+    if email and db.scalar(select(User.id).where(User.email == email, User.id != row.id)):
+        raise ApiError(409, "email_taken", "An account already uses this email.", field="email")
+    password_resets.close_open(row.id, db)  # a link sent to the old address must not work any more
+    mfa.email_changed(db, row)  # nor a sign-in code
+    row.email = email
+    db.flush()
 
 
 def change_password(user: User, current: str, new: str) -> None:

@@ -2,19 +2,19 @@
 
 import hashlib
 import hmac
+import logging
 import secrets
 import threading
 from collections.abc import Callable
 from datetime import timedelta
 
-from flask import current_app
 from sqlalchemy import select
 
 from ...db import session_scope
 from ...db.models import MfaChallenge, User
 from ...errors import ApiError
 from ...instance import branding, settings
-from ...mail import emails, transport
+from ...mail import emails, limits, transport
 from .factors import (
     drop_factorless_state,
     expired_error,
@@ -27,6 +27,8 @@ from .factors import (
     take_challenge,
     utcnow,
 )
+
+log = logging.getLogger("erclair_api.mfa")
 
 EMAIL_COOLDOWN = timedelta(seconds=30)
 EMAIL_MAX_SENDS = 5
@@ -41,7 +43,7 @@ def _code_hash(challenge_id: str, code: str) -> str:
     return hmac.new(secret_key().encode(), f"{challenge_id}:{code}".encode(), hashlib.sha256).hexdigest()
 
 
-def _issue_email_code(row: MfaChallenge, user: User) -> Callable[[], None]:
+def _issue_email_code(db, row: MfaChallenge, user: User) -> Callable[[], None]:
     """Draw a code on `row` (inside the caller's session) and return the job that e-mails it."""
     now = utcnow()
     if row.email_sends >= EMAIL_MAX_SENDS or (row.email_sent_at and row.email_sent_at > now - EMAIL_COOLDOWN):
@@ -50,8 +52,16 @@ def _issue_email_code(row: MfaChallenge, user: User) -> Callable[[], None]:
         )
     if not user.email:
         raise ApiError(400, "mfa_needs_email", "Add an e-mail address to your account first.")
-    if not transport.load().ready:
+    cfg = transport.load()  # read here: the thread has no request, hence no settings
+    if not cfg.ready:
         raise ApiError(409, "mail_not_configured", "E-mail sending is not configured.")
+    # A new sign-in starts a new challenge, with its own count: this one is per account and per mailbox.
+    if limits.reserve(db, "code", to=user.email, account=str(user.id)):
+        raise ApiError(
+            429,
+            "mail_limit_reached",
+            "Too many codes were sent today. Use another method, or try again tomorrow.",
+        )
     code = f"{secrets.randbelow(10**6):06d}"
     row.email_code_hash, row.email_sent_at, row.email_sends = (
         _code_hash(row.id, code),
@@ -65,9 +75,9 @@ def _issue_email_code(row: MfaChallenge, user: User) -> Callable[[], None]:
 
     def deliver() -> None:
         try:
-            transport.send(to, subject, text, html)
+            transport.send(to, subject, text, html, cfg, kind="code")
         except transport.MailError as e:  # the code is not logged
-            current_app.logger.warning("verification e-mail not sent: %s", e.code)
+            log.warning("verification e-mail not sent: %s", e.code)
 
     return deliver
 
@@ -93,7 +103,7 @@ def email_start(user: User) -> None:
         if challenge is None or challenge.expires_at <= utcnow():
             challenge = store_challenge(db, user.id, "email_setup")
             db.flush()
-        job = _issue_email_code(challenge, row)
+        job = _issue_email_code(db, challenge, row)
     _run_in_background(job)
 
 
@@ -134,5 +144,5 @@ def send_login_email(token: str) -> None:
         user = db.get_one(User, challenge.user_id)
         if not (user.email_2fa and user.email) or user.disabled:
             raise ApiError(400, "mfa_not_enabled", "This method is not set up.")
-        job = _issue_email_code(challenge, user)
+        job = _issue_email_code(db, challenge, user)
     _run_in_background(job)

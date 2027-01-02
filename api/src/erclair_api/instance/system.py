@@ -115,6 +115,8 @@ SETTING_GROUPS = {
     "public_url": "auth",
     "invitation_days": "auth",
     "require_2fa": "auth",
+    "signup_enabled": "auth",
+    "mail_daily_limit": "mail",
     "mail_provider": "mail",
 }
 

@@ -23,13 +23,14 @@ def login():
     with session_scope() as db:
         user = db.scalar(select(User).where(User.login == data.login.strip().lower()))
     ok = verify_password(user.password_hash if user else DUMMY_HASH, data.password)
+    typed = data.login.strip().lower()
     if not user or not ok:
         metrics.LOGINS.labels("invalid").inc()
         audit.record(
             "auth.login_failed",
             outcome=audit.FAILURE,
             actor=user,
-            actor_login=data.login.strip().lower(),
+            actor_login=mfa.mask_email(typed) if "@" in typed else typed,  # people type their address too
             detail={"reason": "invalid_credentials"},
         )
         raise ApiError(401, "invalid_credentials", "Incorrect login or password.")

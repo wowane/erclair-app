@@ -75,7 +75,7 @@ def _deliver(inv_id, inviter: User, email: str, link: str) -> dict:
         branding.current(),
     )
     try:
-        transport.send(email, subject, text, html)
+        transport.send(email, subject, text, html, kind="invitation")
     except transport.MailError as e:
         return {"status": "failed", "error": e.code, "message": e.message}
     with session_scope() as db:

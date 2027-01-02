@@ -331,6 +331,10 @@ export type InstanceSettingKey =
   | "public_url"
   | "invitation_days"
   | "require_2fa"
+  | "signup_enabled"
+  | "signup_daily_emails"
+  | "signup_max_accounts"
+  | "mail_daily_limit"
   | "invitation_email_html"
   | "reset_email_html"
   | "analytics_script"
@@ -363,6 +367,18 @@ export type InstanceSetting = {
   choices: string[] | null;
   secret: boolean;
   set?: boolean;
+};
+
+/** What open sign-up makes of its settings (`GET /admin/settings`): whether it is open, and the use of each limit. */
+export type SignupStatus = {
+  /** Why nobody can sign up; null when they can. */
+  blocker: "disabled" | "mail" | "full" | null;
+  accounts: number;
+  /** Over the last 24 hours: sign-ups, then every e-mail a visitor can trigger. */
+  emails_today: number;
+  all_emails_today: number;
+  /** False: the API cannot tell visitors apart (`API_TRUSTED_PROXIES`), only the daily limits apply. */
+  limits_visitors: boolean;
 };
 
 export type InvitationStatus = "pending" | "expired" | "accepted" | "revoked";

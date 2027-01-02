@@ -41,6 +41,23 @@ def wait_for[T](probe: Callable[[], T], what: str, timeout: float = INGEST_TIMEO
         time.sleep(every)
 
 
+MAILPIT = os.environ.get("E2E_MAILPIT_URL", "http://localhost:8025").rstrip("/")
+
+
+def message_to(address: str) -> str:
+    """The text of the message this address received (Mailpit keeps what the instance sends)."""
+
+    def received():
+        r = requests.get(f"{MAILPIT}/api/v1/search", params={"query": f'to:"{address}"'}, timeout=10)
+        r.raise_for_status()
+        return r.json()["messages"]
+
+    [message] = wait_for(received, f"the e-mail to {address}", timeout=20)
+    r = requests.get(f"{MAILPIT}/api/v1/message/{message['ID']}", timeout=10)
+    r.raise_for_status()
+    return r.json()["Text"]
+
+
 @dataclass(frozen=True)
 class Credentials:
     """Email and password; the password never shows up in reprs, tracebacks or logs."""

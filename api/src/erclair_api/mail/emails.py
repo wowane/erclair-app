@@ -6,7 +6,7 @@ from html import escape
 from ..instance.brand import ERCLAIR, Brand
 from ..instance.themes import mail_colors
 from . import layout
-from .template import INVITATION_TEMPLATE, RESET_TEMPLATE
+from .template import INVITATION_TEMPLATE, PLAIN_TEMPLATE, RESET_TEMPLATE
 
 MAX_TEMPLATE_CHARS = 100_000
 # What a template can use, written `{{name}}`. Values are HTML-escaped; `link` is the one a template must contain.
@@ -69,6 +69,20 @@ COPY = {
         "reset_expiry": "This link works once and expires in {minutes} minutes.",
         "reset_ignore": "If you did not ask for this, ignore this message: your password stays as it is.",
         "login_label": "Your login",
+        "signup_subject": "Confirm your address to join {app}",
+        "signup_title": "{app} sign-up",
+        "signup_heading": "Confirm your address.",
+        "signup_intro": "Someone, probably you, asked to create a {app} account with this address. Use the button below to choose your login and password.",
+        "signup_action": "Create my account",
+        "signup_expiry": "This link works once and expires in {hours} hours.",
+        "signup_ignore": "If this was not you, ignore this message: no account is created without this link.",
+        "change_subject": "Confirm your new address for {app}",
+        "change_title": "{app} new address",
+        "change_heading": "Confirm your new address.",
+        "change_intro": "Someone, probably you, asked to use this address for their {app} account. Use the button below to confirm it.",
+        "change_action": "Confirm this address",
+        "change_expiry": "This link works once and expires in {hours} hours.",
+        "change_ignore": "If this was not you, ignore this message: nothing changes without this link.",
         "code_subject": "Your {app} verification code",
         "code_heading": "Your verification code",
         "code_intro": "Hello {name}, enter this code in {app} to continue:",
@@ -101,6 +115,20 @@ COPY = {
         "reset_expiry": "Ce lien ne fonctionne qu'une fois et expire dans {minutes} minutes.",
         "reset_ignore": "Si vous n'êtes pas à l'origine de cette demande, ignorez ce message : votre mot de passe reste inchangé.",
         "login_label": "Votre identifiant",
+        "signup_subject": "Confirmez votre adresse pour rejoindre {app}",
+        "signup_title": "Inscription {app}",
+        "signup_heading": "Confirmez votre adresse.",
+        "signup_intro": "Quelqu'un, sans doute vous, a demandé à créer un compte {app} avec cette adresse. Utilisez le bouton ci-dessous pour choisir votre identifiant et votre mot de passe.",
+        "signup_action": "Créer mon compte",
+        "signup_expiry": "Ce lien ne fonctionne qu'une fois et expire dans {hours} heures.",
+        "signup_ignore": "Si ce n'était pas vous, ignorez ce message : aucun compte n'est créé sans ce lien.",
+        "change_subject": "Confirmez votre nouvelle adresse pour {app}",
+        "change_title": "Nouvelle adresse {app}",
+        "change_heading": "Confirmez votre nouvelle adresse.",
+        "change_intro": "Quelqu'un, sans doute vous, a demandé à utiliser cette adresse pour son compte {app}. Utilisez le bouton ci-dessous pour la confirmer.",
+        "change_action": "Confirmer cette adresse",
+        "change_expiry": "Ce lien ne fonctionne qu'une fois et expire dans {hours} heures.",
+        "change_ignore": "Si ce n'était pas vous, ignorez ce message : rien ne change sans ce lien.",
         "code_subject": "Votre code de vérification {app}",
         "code_heading": "Votre code de vérification",
         "code_intro": "Bonjour {name}, saisissez ce code dans {app} pour continuer :",
@@ -226,10 +254,8 @@ def invitation(
         **_common(locale, link.split("/invite/")[0], link, banner, brand, c),
         "inviter": inviter,
         "days": str(days),
-        **{
-            k: _plain_field(locale, brand, k)
-            for k in ("title", *(f"step{i}_{p}" for i in "123" for p in ("title", "text")))
-        },
+        **_steps(locale, brand),
+        "title": _plain_field(locale, brand, "title"),
         "heading": brand.tagline or _plain_field(locale, brand, "heading"),
         "intro": intro,
         "action": c["action"],
@@ -238,6 +264,48 @@ def invitation(
     }
     html = render_template((template.strip() and template) or DEFAULT_TEMPLATE, values)
     return c["subject"].format(inviter=_line(inviter)), text, html
+
+
+def _steps(locale: str, brand: Brand) -> dict[str, str]:
+    """The three highlights of the built-in layout."""
+    keys = (f"step{i}_{part}" for i in "123" for part in ("title", "text"))
+    return {k: _plain_field(locale, brand, k) for k in keys}
+
+
+def signup(
+    locale: str, link: str, hours: int, banner: str = "", brand: Brand = ERCLAIR
+) -> tuple[str, str, str]:
+    """(subject, text, html) of the message that confirms the address of a new account."""
+    values = _steps(locale, brand)
+    return _confirmation("signup", DEFAULT_TEMPLATE, values, locale, link, hours, banner, brand)
+
+
+def email_change(
+    locale: str, link: str, hours: int, banner: str = "", brand: Brand = ERCLAIR
+) -> tuple[str, str, str]:
+    """(subject, text, html) of the message that confirms the new address of an account."""
+    return _confirmation("change", PLAIN_TEMPLATE, {}, locale, link, hours, banner, brand)
+
+
+def _confirmation(
+    key: str, template: str, more: dict, locale: str, link: str, hours: int, banner: str, brand: Brand
+) -> tuple[str, str, str]:
+    """A person can have these sent to anyone: they hold nothing that person typed, their name included."""
+    c = _copy(locale, brand)
+    intro, action = c[f"{key}_intro"].format(), c[f"{key}_action"].format()
+    expiry, ignore = c[f"{key}_expiry"].format(hours=hours), c[f"{key}_ignore"].format()
+    text = f"{intro}\n\n{action}: {link}\n\n{expiry}\n{ignore}\n"
+    values = {
+        **_common(locale, link.rsplit("/", 2)[0], link, banner, brand, c),  # the link is <app>/<page>/<token>
+        **more,
+        "title": _plain_field(locale, brand, f"{key}_title"),
+        "heading": c[f"{key}_heading"],
+        "intro": intro,
+        "action": action,
+        "expiry": expiry,
+        "ignore": ignore,
+    }
+    return _plain_field(locale, brand, f"{key}_subject"), text, render_template(template, values)
 
 
 def password_reset(

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { NumberSetting, YesNoSetting } from "@/components/admin/SettingControls";
 import { Feedback, Lock, Note, useSave } from "@/components/admin/SettingsParts";
 import { Icon } from "@/components/ui/Icon";
 import { t } from "@/i18n";
@@ -101,52 +102,17 @@ export function TimezoneSetting({ setting, zones }: { setting: InstanceSetting; 
 /** How long an invitation link works, in days. Applies to invitations created or sent again from then on. */
 export function InvitationDaysSetting({ setting }: { setting: InstanceSetting }) {
   const g = t.settings.invitations;
-  const { busy, error, saved, save } = useSave("invitation_days");
-  const [value, setValue] = useState(setting.value ?? "");
-  const days = Number(value);
-  const valid = Number.isInteger(days) && days >= 1 && days <= 90;
-
-  async function onSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    if (valid) await save(String(days));
-  }
-
   return (
-    <form className="stack" onSubmit={onSubmit} noValidate>
-      <div className="setting">
-        <div>
-          <label className="setting-label" htmlFor="general-invitation-days">
-            {g.label}
-          </label>
-          <Note setting={setting} free={g.free} />
-        </div>
-        <div className="setting-control">
-          <Lock setting={setting} />
-          <input
-            id="general-invitation-days"
-            className="input"
-            style={{ maxWidth: 96 }}
-            type="number"
-            inputMode="numeric"
-            min={1}
-            max={90}
-            value={value}
-            disabled={setting.locked || busy}
-            aria-invalid={!valid}
-            onChange={(e) => setValue(e.target.value)}
-          />
-          <span className="muted">{g.unit}</span>
-          {!setting.locked && (
-            <button type="submit" className="btn" disabled={busy || !valid || value === setting.value}>
-              {busy && <span className="spinner" />}
-              {t.settings.mail.save}
-            </button>
-          )}
-        </div>
-      </div>
-      {!valid && <p className="muted small">{g.range}</p>}
-      <Feedback error={error} saved={saved} />
-    </form>
+    <NumberSetting
+      setting={setting}
+      id="general-invitation-days"
+      min={1}
+      max={90}
+      label={g.label}
+      free={g.free}
+      unit={g.unit}
+      range={g.range}
+    />
   );
 }
 
@@ -205,46 +171,7 @@ export function PublicUrlSetting({ setting }: { setting: InstanceSetting }) {
 /** Whether every account must have a second factor. Takes effect for everyone as soon as it is saved. */
 export function RequireTwoFactorSetting({ setting }: { setting: InstanceSetting }) {
   const g = t.mfa.setting;
-  const { busy, error, saved, save } = useSave("require_2fa");
-  const [value, setValue] = useState(setting.value ?? "false");
-
-  async function pick(next: string) {
-    if (next === value || setting.locked || busy) return;
-    const previous = value;
-    setValue(next);
-    if (!(await save(next))) setValue(previous);
-  }
-
   return (
-    <div className="stack">
-      <div className="setting">
-        <div>
-          <span className="setting-label" id="general-require-2fa-label">
-            {g.label}
-          </span>
-          <Note setting={setting} free={g.free} />
-        </div>
-        <div className="setting-control">
-          <Lock setting={setting} />
-          <div className="seg" role="radiogroup" aria-labelledby="general-require-2fa-label" id="general-require-2fa">
-            {["false", "true"].map((v) => (
-              <button
-                key={v}
-                type="button"
-                role="radio"
-                aria-checked={v === value}
-                aria-pressed={v === value}
-                data-value={v}
-                disabled={setting.locked || busy}
-                onClick={() => pick(v)}
-              >
-                {v === "true" ? g.on : g.off}
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
-      <Feedback error={error} saved={saved} />
-    </div>
+    <YesNoSetting setting={setting} id="general-require-2fa" label={g.label} free={g.free} on={g.on} off={g.off} />
   );
 }

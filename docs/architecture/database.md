@@ -34,6 +34,9 @@ erDiagram
 | `album_archives` | An album as .zip, one per album and kind (JPEG, RAW, guests): requested, being built, ready or failed |
 | `import_events` | One row per file received: stored, duplicate or rejected |
 | `invitations`, `password_resets` | Single-use links (token hashes) |
+| `signups` | Addresses waiting to be confirmed (token hashes), deleted when the link expires |
+| `email_changes` | New addresses waiting to be confirmed, one per account (token hashes) |
+| `mail_requests` | E-mails people triggered over the last 24 hours, as keyed hashes, for the sending limits |
 | `webauthn_credentials`, `recovery_codes`, `mfa_challenges` | Second factors and sign-ins in progress |
 | `audit_events` | The audit trail. No foreign key: it outlives deleted accounts |
 | `instance_settings` | Settings saved from the administration space, and the instance's pictures |

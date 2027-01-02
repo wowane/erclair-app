@@ -54,6 +54,23 @@ export async function invitationPreview(token: string): Promise<{ email: string;
   return body(res, path);
 }
 
+/** The address behind an open sign-up link, or `null` when the link is not valid (unknown, expired or used, or sign-up
+ *  turned off since: one 404 for all). */
+export async function signupPreview(token: string): Promise<{ email: string } | null> {
+  const path = `/public/signup/${encodeURIComponent(token)}`;
+  const res = await fetchApi(path, { cookie: false });
+  if (res.status === 404) return null;
+  return body(res, path);
+}
+
+/** The address waiting behind a confirmation link, or `null` when the link is not valid (one 404 for all). */
+export async function emailChangePreview(token: string): Promise<{ email: string } | null> {
+  const path = `/public/email-change/${encodeURIComponent(token)}`;
+  const res = await fetchApi(path, { cookie: false });
+  if (res.status === 404) return null;
+  return body(res, path);
+}
+
 /** Whether this instance can e-mail a password reset link (`false` too when the API does not answer). */
 export async function passwordResetAvailable(): Promise<boolean> {
   try {

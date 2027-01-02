@@ -25,6 +25,7 @@ def unset_env(monkeypatch):
         "API_SMTP_PASSWORD",
         "API_MAIL_API_KEY",
         "API_PUBLIC_URL",
+        "API_SIGNUP_ENABLED",
     ):
         monkeypatch.delenv(name, raising=False)
 
@@ -60,7 +61,7 @@ def test_change_and_reset(admin, app):
     # Every page, signed in or not, then speaks the new language.
     instance = app.test_client().get("/api/public/instance").json
     assert instance.pop("brand")["name"] == "erclair"
-    assert instance == {"locale": "fr", "password_reset": False, "analytics_script": ""}
+    assert instance == {"locale": "fr", "password_reset": False, "signup": False, "analytics_script": ""}
 
     # A partial update leaves the other setting alone; null restores the default.
     s = by_key(put(admin, locale=None))
@@ -77,7 +78,7 @@ def test_environment_locks_the_setting(admin, app, monkeypatch):
     assert r.json["error"] == "setting_locked" and r.json["field"] == "locale"
     instance = app.test_client().get("/api/public/instance").json
     assert instance.pop("brand")["name"] == "erclair"
-    assert instance == {"locale": "fr", "password_reset": False, "analytics_script": ""}
+    assert instance == {"locale": "fr", "password_reset": False, "signup": False, "analytics_script": ""}
 
 
 @pytest.mark.parametrize(

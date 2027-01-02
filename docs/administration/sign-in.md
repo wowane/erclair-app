@@ -17,13 +17,13 @@ Optional, or mandatory for every account, admin included (`API_REQUIRE_2FA` or [
 |---|---|
 | Authenticator app | TOTP, 6 digits, 30 seconds. A code works once. The secret is stored encrypted |
 | Passkey or security key | WebAuthn. Needs HTTPS (or `localhost`) and the right `API_PUBLIC_URL` |
-| E-mailed code | 6 digits, valid 10 minutes, 5 sends per sign-in, 30 seconds apart. Needs [e-mail](email.md) set up |
+| E-mailed code | 6 digits, valid 10 minutes, 5 sends per sign-in, 30 seconds apart, 10 over 24 hours per account (20 per mailbox). Needs [e-mail](email.md) set up |
 | Recovery codes | 10 single-use codes, given with the first method |
 
 - A correct password alone opens no session.
 - 5 wrong answers lock the second step for 5 minutes.
 - Managing methods asks for the password again.
-- Changing the account's e-mail address turns the e-mailed code off.
+- Changing the account's e-mail address turns the e-mailed code off, once the new address is [confirmed](photographers.md#address-changes).
 - **Lost access:** the admin removes a person's methods from their page. For the admin account itself, someone with database access has to do it:
 
     ```sql
@@ -38,4 +38,4 @@ Optional, or mandatory for every account, admin included (`API_REQUIRE_2FA` or [
 
 A reset link contains a random token, stored only as a hash. It is valid for 60 minutes, works once, and every invalid link gets the same `404`. A new request closes the previous link. Using it sets the password and closes every session, without signing in.
 
-The reset form always gives the same answer, whether or not an account exists. It sends at most one message every 2 minutes and 5 per hour per account, and never to the admin. Consider rate-limiting `/api/public/` on your reverse proxy.
+The reset form always gives the same answer, whether or not an account exists. It sends at most one message every 2 minutes and 5 per hour per account, 10 over 24 hours (20 per mailbox), within the instance's [daily limit](email.md#daily-limit), and never to the admin. Consider rate-limiting `/api/public/` on your reverse proxy.

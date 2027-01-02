@@ -51,6 +51,25 @@ LOGINS = Counter("erclair_api_logins", "Login attempts.", ["result"])  # success
 PASSWORD_RESETS = Counter(
     "erclair_api_password_resets", "Forgotten-password steps.", ["step"]
 )  # requested|sent|completed|invalid
+SIGNUPS = Counter("erclair_api_signups", "Open sign-up steps.", ["step"])  # requested|sent|completed|invalid
+MAILS = Counter(
+    "erclair_api_mails", "E-mails handed to the mail service.", ["kind", "result"]
+)  # kind: invitation|signup|email_change|reset|code|test; result: sent (accepted by the service)|failed (mail/transport.py)
+MAIL_LIMITED = Counter(
+    "erclair_api_mail_limited", "E-mails visitors asked for, refused by a limit.", ["kind", "limit"]
+)  # kind: signup|email_change|reset|code; limit: mailbox|account|client|signups|total (mail/limits.py)
+# Exposed at 0 from the start: an alert on a rare event must see its first one (increase() needs a value before it).
+for _kind in ("invitation", "signup", "email_change", "reset", "code", "test"):
+    for _result in ("sent", "failed"):
+        MAILS.labels(_kind, _result)
+for _kind, _limits in (
+    ("signup", ("mailbox", "client", "signups", "total")),
+    ("email_change", ("mailbox", "account", "signups", "total")),
+    ("reset", ("mailbox", "account", "total")),
+    ("code", ("mailbox", "account", "total")),
+):
+    for _limit in _limits:
+        MAIL_LIMITED.labels(_kind, _limit)
 MFA_ATTEMPTS = Counter(
     "erclair_api_mfa_attempts", "Second-factor answers at sign-in.", ["method", "result"]
 )  # method: totp|passkey|email|recovery; result: success|invalid|locked

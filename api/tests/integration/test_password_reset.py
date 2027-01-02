@@ -7,6 +7,7 @@ from datetime import timedelta
 import pytest
 from sqlalchemy import text
 
+from erclair_api.accounts import email_changes
 from erclair_api.auth import password_resets
 from erclair_api.db import session_scope
 from erclair_api.mail import transport
@@ -22,7 +23,7 @@ class Outbox:
         self.sent = []
         self.fail = False
 
-    def __call__(self, to, subject, body, html=None, cfg=None):
+    def __call__(self, to, subject, body, html=None, cfg=None, *, kind):
         if self.fail:
             raise transport.MailError("mail_failed", "The SMTP server could not be reached.")
         self.sent.append({"to": to, "subject": subject, "body": body, "html": html})
@@ -34,6 +35,7 @@ def unset_env(monkeypatch):
         monkeypatch.delenv(name, raising=False)
     # The e-mail is sent in the background in production; here inline, so a test can read it.
     monkeypatch.setattr(password_resets, "_run_in_background", lambda job: job())
+    monkeypatch.setattr(email_changes, "_run_in_background", lambda job: job())
 
 
 @pytest.fixture
@@ -59,6 +61,13 @@ def ask(client, identifier):
 
 def token_in(message) -> str:
     return re.search(r"/reset-password/([\w-]+)", message["body"]).group(1)
+
+
+def change_address(photographer, outbox, email):
+    """The whole way: ask for it, then follow the link sent to the new address."""
+    assert photographer.client.put("/api/me/email", json={"email": email}).status_code == 202
+    token = re.search(r"/confirm-email/([\w-]+)", outbox.sent[-1]["body"]).group(1)
+    assert photographer.client.post(f"/api/public/email-change/{token}").status_code == 200
 
 
 def age_requests(by: timedelta):
@@ -192,8 +201,7 @@ def test_the_new_password_must_not_look_like_an_ftp_password(app, outbox, photog
 def test_changing_the_address_closes_the_links_sent_to_the_old_one(app, outbox, photographer):
     ask(app.test_client(), photographer.email)
     token = token_in(outbox.sent[0])
-    r = photographer.client.put("/api/me/email", json={"email": "elsewhere@erclair.test"})
-    assert r.status_code == 200
+    change_address(photographer, outbox, "elsewhere@erclair.test")
     assert app.test_client().get(f"{URL}/{token}").status_code == 404
 
 

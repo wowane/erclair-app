@@ -14,9 +14,10 @@ const MIN_PASSWORD = 10;
 
 type Done = { user: User; credentials: { ftp_password: string } };
 
-/** Sign-up through an invitation: the person picks their name, login and password; the account is created and
- *  signed in. The FTP password is generated and shown once, on the last screen. */
-export function AcceptForm({ token, email, name }: { token: string; email: string; name: string }) {
+/** Sign-up through an e-mailed link (`path`: the invitation or the open sign-up it belongs to, in the API): the person
+ *  picks their name, login and password; the account is created and signed in. The FTP password is generated and
+ *  shown once, on the last screen. */
+export function AcceptForm({ path, email, name = "" }: { path: string; email: string; name?: string }) {
   const { busy, error, run, fail, fieldError } = useAction();
   const [show, setShow] = useState(false);
   const [done, setDone] = useState<Done | null>(null);
@@ -31,7 +32,7 @@ export function AcceptForm({ token, email, name }: { token: string; email: strin
     }
     await run(async () =>
       setDone(
-        await call<Done>("POST", `/public/invitations/${encodeURIComponent(token)}/accept`, {
+        await call<Done>("POST", `${path}/accept`, {
           name: form.get("name"),
           login: form.get("login"),
           password,
@@ -42,7 +43,7 @@ export function AcceptForm({ token, email, name }: { token: string; email: strin
 
   if (done)
     return (
-      <div className="stack" id="invite-done" aria-live="polite">
+      <div className="stack" id="join-done" aria-live="polite">
         <div>
           <h1>{t.join.welcomeTitle}</h1>
           <p className="muted" style={{ marginTop: 6, fontSize: 15 }}>
@@ -53,20 +54,22 @@ export function AcceptForm({ token, email, name }: { token: string; email: strin
           <CopyField k={t.join.ftpUser} value={done.user.login} />
           <CopyField k={t.join.ftpPassword} value={done.credentials.ftp_password} fresh />
         </div>
-        <button type="button" className="btn" id="invite-open" onClick={() => (window.location.href = "/")}>
+        <button type="button" className="btn" id="join-open" onClick={() => (window.location.href = "/")}>
           {t.join.open}
         </button>
       </div>
     );
 
   const err = fieldError;
+  // What no input below can show: a failure without a field, or about the address, which cannot be changed here.
+  const banner = error && !["name", "login", "password"].includes(error.field ?? "") ? error.message : null;
 
   return (
     <form className="form" onSubmit={onSubmit} noValidate>
-      {error && !error.field && (
-        <p className="alert" role="alert">
+      {banner && (
+        <p className="alert" role="alert" id="join-error">
           <Icon name="alert" />
-          {error.message}
+          {banner}
         </p>
       )}
       <div className="field">

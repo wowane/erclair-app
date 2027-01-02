@@ -169,6 +169,18 @@ class AcceptInvitationIn(BaseModel):
     password: str = Field(min_length=10, max_length=200)
 
 
+class SignupIn(BaseModel):
+    email: str = Field(min_length=1, max_length=320)
+
+    @field_validator("email")
+    @classmethod
+    def _email(cls, v: str) -> str:
+        v = v.strip()
+        if not is_email(v):
+            raise ValueError("Invalid email address.")
+        return v
+
+
 class PasswordResetRequestIn(BaseModel):
     # A login or an e-mail address.
     identifier: str = Field(min_length=1, max_length=320)
@@ -210,6 +222,10 @@ class SettingsIn(BaseModel):
     public_url: str | None = Field(default=None, max_length=300)
     invitation_days: str | None = Field(default=None, max_length=3)
     require_2fa: str | None = Field(default=None, max_length=5)
+    signup_enabled: str | None = Field(default=None, max_length=5)
+    signup_daily_emails: str | None = Field(default=None, max_length=6)
+    signup_max_accounts: str | None = Field(default=None, max_length=6)
+    mail_daily_limit: str | None = Field(default=None, max_length=6)
     invitation_email_html: str | None = Field(default=None, max_length=100_000)
     reset_email_html: str | None = Field(default=None, max_length=100_000)
     analytics_script: str | None = Field(default=None, max_length=20_000)
@@ -231,7 +247,14 @@ class SettingsIn(BaseModel):
     footer_links: str | None = Field(default=None, max_length=2000)
     footer_signature: str | None = Field(default=None, max_length=5)
 
-    @field_validator("smtp_port", "invitation_days", mode="before")
+    @field_validator(
+        "smtp_port",
+        "invitation_days",
+        "signup_daily_emails",
+        "signup_max_accounts",
+        "mail_daily_limit",
+        mode="before",
+    )
     @classmethod
-    def _port_as_text(cls, v):
+    def _number_as_text(cls, v):
         return str(v) if isinstance(v, int) and not isinstance(v, bool) else v

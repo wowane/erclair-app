@@ -5,7 +5,7 @@
   without account, a suspended account, the admin (whose password comes from the configuration) and an
   account asked for too often. The message is sent in the background so the response time says nothing either.
 - Asking again closes the previous links. At most one message per `COOLDOWN` and `MAX_PER_HOUR` per account,
-  so nobody can fill a mailbox through this form.
+  so nobody can fill a mailbox through this form; `API_MAIL_DAILY_LIMIT` applies on top (mail/limits.py).
 - Choosing a new password signs the account out everywhere and closes every other link. It never signs in:
   whoever holds the link (a mailbox) still has to sign in with the new password.
 - Every refusal about a link (unknown, expired, used, closed) is the same 404.
@@ -18,13 +18,13 @@ import threading
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import or_, select, update
+from sqlalchemy import delete, or_, select, update
 
 from ..db import session_scope
-from ..db.models import PasswordReset, Role, Session, User
+from ..db.models import EmailChange, PasswordReset, Role, Session, User
 from ..errors import ApiError
 from ..instance import branding, settings
-from ..mail import banner, emails, transport
+from ..mail import banner, emails, limits, transport
 from ..observability import audit, metrics
 from ..security.passwords import hash_password, looks_like_ftp_password
 
@@ -53,21 +53,19 @@ def _run_in_background(job: Callable[[], None]) -> None:
     threading.Thread(target=job, daemon=True, name="password-reset-mail").start()
 
 
-def close_open(user_id, db=None) -> None:
-    """Make every open link of this account useless (after a password or e-mail change)."""
+def _close_resets(user_id, db) -> None:
+    db.execute(
+        update(PasswordReset)
+        .where(PasswordReset.user_id == user_id, PasswordReset.used_at.is_(None))
+        .values(used_at=_now())
+    )
 
-    def close(session) -> None:
-        session.execute(
-            update(PasswordReset)
-            .where(PasswordReset.user_id == user_id, PasswordReset.used_at.is_(None))
-            .values(used_at=_now())
-        )
 
-    if db is not None:
-        close(db)
-        return
-    with session_scope() as session:
-        close(session)
+def close_open(user_id, db) -> None:
+    """Make every open link of this account useless (after a password or e-mail change): password resets, and the
+    confirmation of a new address."""
+    _close_resets(user_id, db)
+    db.execute(delete(EmailChange).where(EmailChange.user_id == user_id))
 
 
 def _eligible(user: User | None) -> bool:
@@ -94,7 +92,9 @@ def request(identifier: str) -> None:
         ).all()
         if len(recent) >= MAX_PER_HOUR or any(c > now - COOLDOWN for c in recent):
             return
-        close_open(user.id, db)
+        if limits.reserve(db, "reset", to=user.email, account=str(user.id)):
+            return
+        _close_resets(user.id, db)
         db.add(
             PasswordReset(
                 user_id=user.id, token_hash=_hash(token), expires_at=now + timedelta(minutes=VALID_MINUTES)
@@ -114,10 +114,11 @@ def request(identifier: str) -> None:
         banner.url(settings.get("public_url")),
         branding.current(),
     )
+    cfg = transport.load()  # read here: the thread has no request, hence no settings
 
     def deliver() -> None:
         try:
-            transport.send(to, subject, text, html)
+            transport.send(to, subject, text, html, cfg, kind="reset")
         except transport.MailError as e:  # no address, no link in the log
             log.warning("password reset e-mail not sent: %s", e.code)
         else:
