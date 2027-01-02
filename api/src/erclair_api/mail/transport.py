@@ -15,15 +15,21 @@ import ssl
 from dataclasses import dataclass
 from email.message import EmailMessage
 from email.utils import parseaddr
+from typing import Literal
 
 import requests
 
 from ..instance import settings
 from ..instance.settings import is_private_host
+from ..observability import metrics
 
 log = logging.getLogger("erclair_api.mail")
 
 TIMEOUT = 10  # seconds, for every network step
+
+Kind = Literal[
+    "invitation", "signup", "email_change", "reset", "code", "test"
+]  # what the message is, for the metrics
 
 
 class MailError(Exception):
@@ -78,10 +84,22 @@ def status() -> dict:
     return {"provider": cfg.provider, "ready": cfg.ready}
 
 
-def send(to: str, subject: str, text: str, html: str | None = None, cfg: MailConfig | None = None) -> None:
+def send(
+    to: str, subject: str, text: str, html: str | None = None, cfg: MailConfig | None = None, *, kind: Kind
+) -> None:
+    """Hand one message to the mail service, and count it (`erclair_api_mails_total`): every e-mail goes through here."""
     cfg = cfg or load()
     if not cfg.ready:
         raise MailError("mail_not_configured", "E-mail sending is not configured.")
+    try:
+        _send(to, subject, text, html, cfg)
+    except MailError:
+        metrics.MAILS.labels(kind, "failed").inc()
+        raise
+    metrics.MAILS.labels(kind, "sent").inc()
+
+
+def _send(to: str, subject: str, text: str, html: str | None, cfg: MailConfig) -> None:
     message = EmailMessage()  # refuses line breaks in headers: no header injection
     try:
         message["From"] = cfg.sender

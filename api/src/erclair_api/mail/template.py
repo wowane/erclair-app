@@ -187,3 +187,5 @@ _LOGIN = """<!-- Login reminder -->
                 """
 _start, _end = _TEMPLATE.index(_HIGHLIGHTS), _TEMPLATE.index(_FALLBACK)
 RESET_TEMPLATE = _filled(_TEMPLATE[:_start] + _LOGIN + _TEMPLATE[_end:])
+# Neither the highlights nor the login: a message that only asks to follow its link.
+PLAIN_TEMPLATE = _filled(_TEMPLATE[:_start] + _TEMPLATE[_end:])

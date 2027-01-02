@@ -37,6 +37,8 @@ export const account = {
     emailLabel: "E-mail",
     emailPlaceholder: "vous@exemple.fr",
     emailSaved: "E-mail mis à jour.",
+    emailPending:
+      "Si cette adresse est libre, un lien vient d'y être envoyé : ouvrez-le dans les 24 heures pour la confirmer. D'ici là, votre adresse ne change pas.",
     updated: "Mot de passe mis à jour.",
     photoTitle: "Photo de profil",
     photoHint: "Affichée à côté de votre nom dans l'application. Cadrez-la avec le doigt.",

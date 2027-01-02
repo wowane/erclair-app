@@ -3,6 +3,7 @@ its identity)."""
 
 from flask import Blueprint, Response, jsonify
 
+from ..accounts import signups
 from ..auth import password_resets
 from ..errors import ApiError
 from ..instance import branding, settings
@@ -16,6 +17,7 @@ def instance():
     return jsonify(
         locale=settings.get("locale"),
         password_reset=password_resets.available(),
+        signup=signups.available(),
         analytics_script=settings.get("analytics_script"),
         brand=branding.view(),
     )

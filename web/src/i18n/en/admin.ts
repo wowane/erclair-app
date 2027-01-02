@@ -161,6 +161,7 @@ export const admin: Pick<Messages, "admin" | "newUser" | "userPage" | "audit" | 
         "user.suspended": "Account suspended",
         "user.reactivated": "Account reactivated",
         "user.deleted": "Account deleted",
+        "user.email_change_requested": "E-mail change requested",
         "user.email_changed": "E-mail changed",
         "user.web_password_reset": "Web password reset by an admin",
         "user.ftp_password_rotated": "FTP password renewed",
@@ -168,6 +169,8 @@ export const admin: Pick<Messages, "admin" | "newUser" | "userPage" | "audit" | 
         "invitation.resent": "Invitation resent",
         "invitation.revoked": "Invitation revoked",
         "invitation.accepted": "Invitation accepted",
+        "signup.requested": "Sign-up link requested",
+        "signup.completed": "Account created by sign-up",
         "settings.updated": "Settings changed",
         "mail.banner_changed": "E-mail banner changed",
         "branding.image_changed": "Logo or icon changed",
@@ -235,7 +238,7 @@ export const admin: Pick<Messages, "admin" | "newUser" | "userPage" | "audit" | 
         hint: "Audience measurement or advertising tracking (Umami, Google Ads…) on the pages of the app.",
         label: "Tracking script",
         scope:
-          "Paste the <script> tags your service gives you, or plain JavaScript. It runs on every page, sign-in and shared albums included, except invitation and password-reset links and this page. Reload to apply a change; save an empty field to remove it.",
+          "Paste the <script> tags your service gives you, or plain JavaScript. It runs on every page, sign-in and shared albums included, except invitation, sign-up and password-reset links and this page. Reload to apply a change; save an empty field to remove it.",
         warning:
           "This code can read and do everything the visitor can, on the sign-in page too: only paste code you trust. You are responsible for informing visitors and collecting their consent when the law requires it.",
       },
@@ -290,6 +293,36 @@ export const admin: Pick<Messages, "admin" | "newUser" | "userPage" | "audit" | 
         unit: "days",
         free: "Applies to invitations created or sent again from now on.",
         range: "A whole number of days between 1 and 90.",
+      },
+      signup: {
+        title: "Open sign-up",
+        hint: "Anyone can create a photographer account after confirming their e-mail address. Each request sends an e-mail: the limits below bound what it costs you.",
+        label: "Let anyone sign up",
+        free: "Applies as soon as it is saved. Turning it off also closes the links already sent.",
+        off: "No",
+        on: "Yes",
+        dailyEmails: {
+          label: "Confirmation e-mails per day",
+          free: "Sign-ups and address changes together. Once reached, both pause until earlier e-mails are more than 24 hours old.",
+        },
+        maxAccounts: {
+          label: "Photographers at most",
+          free: "Sign-up closes at this number. You can still invite people.",
+        },
+        dailyLimit: {
+          label: "Automatic e-mails per day",
+          free: "Sign-ups, address changes, password resets and sign-in codes together. 0: no limit. Once reached, none of them leave: keep it well above the confirmation e-mails.",
+        },
+        range: (min: number, max: number) => `A whole number between ${min} and ${max}.`,
+        open: (o: { accounts: number; maxAccounts: string; emails: number; maxEmails: string; all: number }) =>
+          `Open. Photographers: ${o.accounts} of ${o.maxAccounts}. Over the last 24 hours: ${o.emails} confirmation e-mails of ${o.maxEmails}, ${o.all} automatic e-mails in all.`,
+        blocked: {
+          mail: "Sign-up stays closed until e-mail is set up.",
+          full: "Sign-up is closed: the instance has as many photographers as you allow.",
+        },
+        setUpMail: "Set up e-mail",
+        noVisitorLimit:
+          "The API cannot tell visitors apart: set API_TRUSTED_PROXIES to also limit how often each one can ask.",
       },
       publicUrl: {
         title: "Instance address",

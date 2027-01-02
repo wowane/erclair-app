@@ -334,6 +334,58 @@ class PasswordReset(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
+class Signup(Base):
+    """An address waiting to be confirmed before its account exists (see accounts/signups.py).
+
+    Only the sha256 of the token is stored. Rows live as long as their link: deleted once it has expired or
+    the account is created, so an address that was never confirmed is not kept.
+    """
+
+    __tablename__ = "signups"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    email: Mapped[str] = mapped_column(String(320), index=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class EmailChange(Base):
+    """An account's new address, waiting to be confirmed (see accounts/email_changes.py): one per account.
+
+    Only the sha256 of the token is stored. The row goes once the address is confirmed or the link has expired.
+    """
+
+    __tablename__ = "email_changes"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    email: Mapped[str] = mapped_column(String(320))
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class MailRequest(Base):
+    """An e-mail a person can trigger (sign-up, new address, password reset, sign-in code), counted for a day by
+    mail/limits.py.
+
+    Who it concerns is only kept as a keyed hash: enough to count, not to read back.
+    """
+
+    __tablename__ = "mail_requests"
+    __table_args__ = (Index("ix_mail_requests_at", "at"),)
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    kind: Mapped[str] = mapped_column(String(16))  # signup | email_change | reset | code
+    mailbox: Mapped[str] = mapped_column(String(64))  # who it is for
+    account: Mapped[str | None] = mapped_column(String(64))  # whose it is, when there is one
+    client: Mapped[str | None] = mapped_column(String(64))  # the visitor's address, when it is known
+    # False: asked for and silently dropped. It counts against the visitor, not against what may be sent.
+    sent: Mapped[bool] = mapped_column(Boolean)
+
+
 class WebauthnCredential(Base):
     """A passkey or security key (YubiKey, Bitwarden…) registered as a second factor. See webauthn.py."""
 

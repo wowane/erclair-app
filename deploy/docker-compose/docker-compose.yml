@@ -53,7 +53,7 @@ services:
       API_DATABASE_URL: postgresql+psycopg://erclair:${POSTGRES_PASSWORD:?}@postgres:5432/erclair
       API_SECRET_KEY: ${SECRET_KEY:?}
       API_COOKIE_SECURE: "true"
-      API_TRUSTED_PROXIES: 172.30.80.0/24  # the network below: the audit trail records the visitor's address
+      API_TRUSTED_PROXIES: 172.30.80.0/24  # the network below: the visitor's address, for the audit trail and the sign-up limits
       API_PUBLIC_URL: https://${WEB_DOMAIN:?}
       API_ADMIN_LOGIN: ${ADMIN_LOGIN:?}
       API_ADMIN_PASSWORD: ${ADMIN_PASSWORD:?}

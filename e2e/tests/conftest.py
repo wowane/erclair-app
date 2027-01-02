@@ -6,7 +6,7 @@ suite can run against a dev stack without touching existing data.
 Env (`make e2e` passes the API's file, api/.env, and the library bucket of its instance): API_ADMIN_LOGIN, API_ADMIN_PASSWORD,
 E2E_WEB_URL (default http://localhost:3001), API_FTP_PUBLIC_HOST / API_FTP_PUBLIC_PORT, API_S3_PUBLIC_ENDPOINT,
 API_S3_REGION, API_S3_ACCESS_KEY_ID, API_S3_SECRET_ACCESS_KEY, API_SFTPGO_URL, API_SFTPGO_SERVICE_PASSWORD,
-E2E_SFTPGO_SERVICE_USER, E2E_S3_LIBRARY_BUCKET.
+E2E_SFTPGO_SERVICE_USER, E2E_S3_LIBRARY_BUCKET, E2E_MAILPIT_URL (default http://localhost:8025).
 """
 
 import os

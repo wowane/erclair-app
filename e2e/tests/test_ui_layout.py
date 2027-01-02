@@ -14,6 +14,8 @@ from ui import MOBILE, horizontal_overflow, phone_context, sign_in
     "path, who",
     [
         ("/login", None),
+        ("/signup", None),
+        ("/confirm-email/unknown", None),
         ("/space", "photographer"),
         ("/space/camera", "photographer"),
         ("/albums", "photographer"),
@@ -22,6 +24,7 @@ from ui import MOBILE, horizontal_overflow, phone_context, sign_in
         ("/admin/settings/photographers", "admin"),
         ("/admin/settings/state", "admin"),
         ("/admin/settings/analytics", "admin"),
+        ("/admin/settings/general", "admin"),
         ("/admin/settings/email", "admin"),
         ("/admin/settings/customize", "admin"),
     ],

@@ -6,6 +6,7 @@ from flask import Flask, current_app
 from flask.cli import with_appcontext
 from sqlalchemy import select
 
+from .accounts import housekeeping
 from .accounts.users import sync_admin
 from .db import session_scope
 from .db.models import User
@@ -44,12 +45,13 @@ def check_library() -> None:
 @click.command("seed")
 @with_appcontext
 def seed():
-    """Idempotent bootstrap: FTP accounts, audit retention, then the admin aligned with API_ADMIN_*."""
+    """Idempotent bootstrap: FTP accounts, audit retention, expired sign-ups, then the admin aligned with API_ADMIN_*."""
     cfg = current_app.config["CFG"]
     check_library()
     prepare_ftp_server()
     if purged := audit.purge(cfg.audit_retention_days):
         click.echo(f"Purged {purged} audit events older than {cfg.audit_retention_days} days")
+    housekeeping.purge_expired()
     if not cfg.admin_login or not cfg.admin_password:
         click.echo("API_ADMIN_LOGIN/API_ADMIN_PASSWORD not set, skipping admin")
         return

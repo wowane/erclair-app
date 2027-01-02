@@ -41,6 +41,7 @@ Write each test at the lowest level that can catch the bug.
 
 - Integration tests only use a database whose name ends in `_test`, recreated on each run.
 - `make e2e` starts a second instance of the apps (database `<db>_e2e`, its own ingest area, a library bucket ending in `-e2e`, ports 5101 and 3101): your data and your running apps are untouched. Logs go to `e2e/apps.log`.
+- Its e-mails go to the local Mailpit (http://localhost:8025), whatever `api/.env` says.
 - Useful options: `make e2e PYTEST_ARGS="--headed --lf"`, `E2E_WORKERS=1`, `PWDEBUG=1`.
 - Warnings are errors.
 - End-to-end tests select elements by id, role and structure, never by wording, and do not sleep for fixed durations.

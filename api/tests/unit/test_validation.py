@@ -5,7 +5,7 @@ from flask import Flask
 
 from erclair_api.errors import ApiError
 from erclair_api.routes.schemas import AlbumIn, CreateUserIn, LoginIn, PasswordChangeIn
-from erclair_api.validation import parse
+from erclair_api.validation import is_email, parse
 
 
 @pytest.fixture
@@ -55,3 +55,27 @@ def test_schemas_normalize_input():
     user = CreateUserIn(name="Léa Dupont", login="lea", email="  lea@x.fr ")
     assert user.email == "lea@x.fr"
     assert AlbumIn(name="  Mariage  ").name == "Mariage"
+
+
+def test_an_email_is_one_address():
+    for good in ("a@b.fr", "first.last+tag@mail.example.com", "o'neil@x.test", "léa@éclair.fr"):
+        assert is_email(good), good
+    for bad in (
+        "",
+        "a",
+        "@b.fr",
+        "a@b",
+        "a@.b",
+        "a@x.test.",
+        "a@.x.test",
+        "a@x..test",
+        "a@b@c.fr",
+        "a b@c.fr",
+        "a@c.fr\n",
+        "a\0@c.fr",
+        "a@c.fr,b@c.fr",
+        "a@c.fr;b@c.fr",
+        "A<a@c.fr>",
+        '"a"@c.fr',
+    ):
+        assert not is_email(bad), bad

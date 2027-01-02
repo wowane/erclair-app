@@ -11,7 +11,7 @@ Sign-in methods and password rules are described in [Sign-in and security](../ad
 
 ## Access control
 
-- Every API route requires a session, except sign-in and its second step, sign-out, the health check and the `/api/public/` routes (shared albums, invitations, password reset, instance identity).
+- Every API route requires a session, except sign-in and its second step, sign-out, the health check and the `/api/public/` routes (shared albums, invitations, [open sign-up](../administration/photographers.md#open-sign-up) when it is on, confirmation of a [new address](../administration/photographers.md#address-changes), password reset, instance identity).
 - Another user's resource answers `404`, so identifiers cannot be probed. The admin can open photographers' photos.
 - Every write with a body must be `application/json`, which a cross-site form cannot send. The API enables no CORS.
 

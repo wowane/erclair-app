@@ -3,11 +3,20 @@ from pydantic import BaseModel, ValidationError
 
 from .errors import ApiError
 
+# What would make a header or a mail service read several addresses, or a name, in one.
+_NOT_IN_EMAIL = frozenset(',;:<>()[]\\"')
+
 
 def is_email(value: str) -> bool:
-    """A plausible address: something before the `@`, a dot in the domain, no whitespace."""
-    local, _, domain = value.rpartition("@")
-    return bool(local) and "." in domain and not any(c.isspace() for c in value)
+    """One plausible address: something before the only `@`, a dot inside the domain, no whitespace nor separator."""
+    local, _, domain = value.partition("@")
+    return (
+        bool(local)
+        and "." in domain
+        and all(domain.split("."))  # `x.test.` is `x.test`: one mailbox must not pass for two
+        and "@" not in domain
+        and not any(c.isspace() or not c.isprintable() or c in _NOT_IN_EMAIL for c in value)
+    )
 
 
 def parse[T: BaseModel](model: type[T]) -> T:

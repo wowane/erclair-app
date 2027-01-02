@@ -91,6 +91,26 @@ spec:
           labels: {severity: warning}
           annotations:
             summary: The API cannot manage FTP accounts (SFTPGo unreachable or failing)
+    - name: erclair-mail
+      rules:
+        - alert: ErclairMailFailing
+          expr: sum(increase(erclair_api_mails_total{result="failed"}[1h])) / sum(increase(erclair_api_mails_total[1h])) > 0.2
+          for: 5m
+          labels: {severity: warning}
+          annotations:
+            summary: More than 20% of e-mails did not leave over the last hour
+            description: "Invitations, sign-ups, address changes, password resets and sign-in codes are affected. Check the mail service (key, domain, quota), then send a test message from the admin space."
+        - alert: ErclairMailLimitReached
+          expr: sum by (limit) (increase(erclair_api_mail_limited_total{limit=~"signups|total"}[15m])) > 0
+          labels: {severity: warning}
+          annotations:
+            summary: "A daily e-mail limit is reached ({{ $labels.limit }}): people are being refused"
+            description: "signups: API_SIGNUP_DAILY_EMAILS, sign-ups and address changes. total: API_MAIL_DAILY_LIMIT, which also stops password resets and sign-in codes. Look for abuse before raising it."
+        - alert: ErclairMailVolume  # set it below what your mail service includes per day
+          expr: sum(increase(erclair_api_mails_total{result="sent"}[24h])) > 100
+          labels: {severity: warning}
+          annotations:
+            summary: More than 100 e-mails sent in 24 hours
     - name: erclair-ftp
       rules:
         - alert: ErclairFtpDown

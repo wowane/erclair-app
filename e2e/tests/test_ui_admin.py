@@ -7,6 +7,7 @@ import re
 
 import pytest
 from playwright.sync_api import Page, expect
+from stack import wait_for
 from ui import sign_in
 
 
@@ -81,9 +82,9 @@ def test_admin_invites_a_photographer_who_signs_up(
         guest.locator("#login").fill(f"e2e-inv-{tag}")
         guest.locator("#password").fill("a-long-enough-password")
         guest.locator("button[type=submit]").click()
-        expect(guest.locator("#invite-done")).to_be_visible()
-        assert re.fullmatch(r"[a-z2-9]{16}", guest.locator("#invite-done .cfield .v").nth(1).inner_text())
-        guest.locator("#invite-open").click()
+        expect(guest.locator("#join-done")).to_be_visible()
+        assert re.fullmatch(r"[a-z2-9]{16}", guest.locator("#join-done .cfield .v").nth(1).inner_text())
+        guest.locator("#join-open").click()
         expect(guest).to_have_url(re.compile(r"/space$"))
 
         # The link worked once.
@@ -123,7 +124,13 @@ def test_admin_tracking_script_runs_except_on_credential_pages(page: Page, admin
         assert saved.value.ok
         page.goto("/login")
         page.wait_for_function("window.e2eTracked === true")
-        for path in ("/invite/unknown", "/reset-password/unknown", "/admin/settings/analytics"):
+        for path in (
+            "/invite/unknown",
+            "/signup/unknown",
+            "/confirm-email/unknown",
+            "/reset-password/unknown",
+            "/admin/settings/analytics",
+        ):
             page.goto(path)
             page.wait_for_load_state("networkidle")
             assert page.evaluate("window.e2eTracked") is None, path
@@ -236,8 +243,12 @@ def test_an_unreadable_picture_is_named_and_not_sent(page: Page, admin_credentia
     page.goto("/admin/settings/customize")
     sent = []
     page.on("request", lambda r: sent.append(r.url) if "/api/admin/branding/" in r.url else None)
-    page.locator("#asset-logo-file").set_input_files(
-        {"name": "logo.png", "mimeType": "image/png", "buffer": b"not a picture"}
-    )
-    expect(page.locator('#asset-logo .error[data-field="file"]')).to_be_visible()
+
+    def refused() -> bool:  # a page still hydrating ignores the file: give it again
+        page.locator("#asset-logo-file").set_input_files(
+            {"name": "logo.png", "mimeType": "image/png", "buffer": b"not a picture"}
+        )
+        return page.locator('#asset-logo .error[data-field="file"]').is_visible()
+
+    wait_for(refused, "the picture to be refused", timeout=10, every=0.2)
     assert sent == []

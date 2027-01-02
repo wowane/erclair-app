@@ -105,7 +105,7 @@ Prometheus metrics on every service, optional OpenTelemetry traces, plus ready-m
 | **Full size** | Download JPEG and RAW originals; guests get the JPEG, never the RAW |
 | **Album as .zip** | One click for every JPEG or every RAW of an album, prepared when the live stops; guests get theirs too |
 | **Imports made easy** | Optional JPEG resizing on arrival, no duplicates, a journal of every session |
-| **Multi-photographer** | One instance, an isolated space and an FTP account for each |
+| **Multi-photographer** | One instance, an isolated space and an FTP account for each; by invitation, or [open to everyone](docs/administration/photographers.md#open-sign-up) if you choose |
 | **Encrypted transfers** | FTPS, if your camera offers it and your server has a certificate ([setup](docs/services/sftpgo.md#ftps)) |
 | **Secure sign-in** | Two-factor authentication, passkeys included |
 | **Your identity** | Your name, logo, icon and colours |

@@ -12,7 +12,7 @@ All the business logic, in Flask. It owns the database schema, manages FTP accou
 The container runs, in this order:
 
 1. the database migrations;
-2. a bootstrap step that warns about a library bucket it cannot use, creates or updates the service account, points existing FTP accounts at their folder of the ingest area, purges old audit events, then creates or updates the admin account;
+2. a bootstrap step that warns about a library bucket it cannot use, creates or updates the service account, points existing FTP accounts at their folder of the ingest area, purges old audit events and expired sign-ups, then creates or updates the admin account;
 3. the web server (gunicorn, 2 processes).
 
 An unreachable SFTPGo or bucket produces a warning and does not stop the start. A service account that could not be created then is created on first use (the health check is enough).
@@ -58,7 +58,7 @@ An unreachable SFTPGo or bucket produces a warning and does not stop the start. 
     API_S3_SECRET_ACCESS_KEY=change-me
     ```
 
-Language, time zone, two-factor policy and e-mail can also be set by variables, or left to the admin: see [general settings](../administration/general.md) and [e-mail](../administration/email.md).
+Language, time zone, open sign-up, two-factor policy and e-mail can also be set by variables, or left to the admin: see [general settings](../administration/general.md) and [e-mail](../administration/email.md).
 
 ## Variables
 
@@ -82,7 +82,7 @@ The default is the one applied when the variable is absent. **Required** means t
 :   Session lifetime. Default: `30`.
 
 `API_TRUSTED_PROXIES`
-:   Proxies believed about the client address in the audit trail, as comma-separated IP addresses or CIDR ranges. Default: empty. An invalid value stops the API. See [Client address](../administration/audit.md#client-address).
+:   Proxies believed about the client address, in the audit trail and the sign-up limits, as comma-separated IP addresses or CIDR ranges. Default: empty. An invalid value stops the API. See [Client address](../administration/audit.md#client-address).
 
 ### Database
 

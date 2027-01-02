@@ -4,10 +4,12 @@ Selectors use ids, roles and structure rather than French copy, so wording chang
 """
 
 import re
+import uuid
 
 import pytest
 from playwright.sync_api import Page, expect
-from ui import MOBILE, sign_in
+from stack import message_to
+from ui import MOBILE, horizontal_overflow, sign_in
 
 
 def test_wrong_password_shows_an_error(page: Page):
@@ -76,3 +78,32 @@ def test_forgotten_password_pages(page: Page):
     assert page.locator("#forgot-link").count() == page.evaluate(
         "fetch('/api/public/instance').then(r => r.json()).then(j => Number(j.password_reset))"
     )
+
+
+def test_a_new_address_is_confirmed_from_its_own_mailbox(browser, base_url, page: Page, photographer):
+    """Asked for on the computer, confirmed on a phone that is not signed in."""
+    email = f"e2e-moved-{uuid.uuid4().hex[:8]}@erclair.test"
+    before = photographer.api.json_call("GET", "/auth/me")["user"]["email"]
+    sign_in(page, photographer.credentials)
+    page.goto("/account")
+    form = page.locator("form", has=page.locator("#email"))
+    form.locator("#email").fill(email)
+    form.locator("button[type=submit]").click()
+    expect(page.locator("#email-saved")).to_have_attribute("data-pending", "true")
+    path = re.search(r"/confirm-email/[\w-]+", message_to(email)).group(0)
+
+    context = browser.new_context(base_url=base_url, **MOBILE)
+    try:
+        phone = context.new_page()
+        phone.goto(path)
+        expect(phone.locator("#change-confirm")).to_be_visible()
+        assert horizontal_overflow(phone) <= 0
+        # Opening the link is not enough.
+        assert photographer.api.json_call("GET", "/auth/me")["user"]["email"] == before
+        phone.locator("#change-confirm").click()
+        expect(phone.locator("#change-done")).to_be_visible()
+        assert photographer.api.json_call("GET", "/auth/me")["user"]["email"] == email
+        phone.goto(path)
+        expect(phone.locator("#change-invalid")).to_be_visible()
+    finally:
+        context.close()

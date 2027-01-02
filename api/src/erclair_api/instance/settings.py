@@ -127,13 +127,19 @@ def _port(value: str) -> str:
     return str(int(value))
 
 
+def _whole(lowest: int, highest: int, what: str) -> Callable[[str], str]:
+    def check(value: str) -> str:
+        value = value.strip()
+        if not (value.isascii() and value.isdigit()) or not lowest <= int(value) <= highest:
+            raise ValueError(f"A number of {what} between {lowest} and {highest}.")
+        return str(int(value))
+
+    return check
+
+
 MAX_INVITATION_DAYS = 90
-
-
-def _days(value: str) -> str:
-    if not value.strip().isdigit() or not 1 <= int(value) <= MAX_INVITATION_DAYS:
-        raise ValueError(f"A number of days between 1 and {MAX_INVITATION_DAYS}.")
-    return str(int(value))
+MAX_DAILY_EMAILS = 100_000
+MAX_ACCOUNTS = 100_000
 
 
 def _text(limit: int) -> Callable[[str], str]:
@@ -165,11 +171,25 @@ DEFINITIONS = (
     # Where invitation links point: the address of the web app as people open it.
     Definition("public_url", "API_PUBLIC_URL", "http://localhost:3001", _public_url),
     # How long an invitation link works. Applies to the invitations created or re-sent from then on.
-    Definition("invitation_days", "API_INVITATION_VALID_DAYS", "7", _days),
+    Definition("invitation_days", "API_INVITATION_VALID_DAYS", "7", _whole(1, MAX_INVITATION_DAYS, "days")),
     # Every account must have a second factor (mfa.py): "true" sends whoever has none to set one up first.
     Definition(
         "require_2fa", "API_REQUIRE_2FA", "false", _choice("false", "true", what="value"), ("false", "true")
     ),
+    # Open sign-up (accounts/signups.py): anyone with an e-mail address can create a photographer account, within
+    # these limits. The last one covers every e-mail a visitor can trigger (mail/limits.py), 0 = no limit.
+    Definition(
+        "signup_enabled",
+        "API_SIGNUP_ENABLED",
+        "false",
+        _choice("false", "true", what="value"),
+        ("false", "true"),
+    ),
+    Definition(
+        "signup_daily_emails", "API_SIGNUP_DAILY_EMAILS", "50", _whole(1, MAX_DAILY_EMAILS, "e-mails")
+    ),
+    Definition("signup_max_accounts", "API_SIGNUP_MAX_ACCOUNTS", "100", _whole(1, MAX_ACCOUNTS, "accounts")),
+    Definition("mail_daily_limit", "API_MAIL_DAILY_LIMIT", "0", _whole(0, MAX_DAILY_EMAILS, "e-mails")),
     # HTML of the invitation e-mail. Admin-only (no variable): empty = the built-in message.
     Definition("invitation_email_html", "", "", emails.check_template),
     # Same for the password-reset e-mail.

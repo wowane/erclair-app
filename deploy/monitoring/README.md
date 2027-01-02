@@ -5,9 +5,9 @@ Prometheus Operator manifests, alert rules and two Grafana dashboards for the me
 | File | What |
 |---|---|
 | `podmonitor.yaml` | Scrapes `api` (9101), `worker` (9102) and `sftpgo` (9103) every 15 s. Needs the Prometheus Operator CRDs. |
-| `prometheusrule.yaml` | 16 alerts: pipeline (no worker, stalled pass, ingest backlog, photos stuck, slow delivery, derive failures), API (down, 5xx, latency, login guessing, FTP admin API) and FTP (down, data provider, upload errors). Thresholds are starting points. |
-| `grafana-infra.json` | "erclair · Infra", for ops and developers: is it up, golden signals, API, worker, queue, failures, album archives; FTP server, dependencies and security signals in folded rows. |
-| `grafana-product.json` | "erclair · Product": photographers, photos and storage, shooting activity, albums and guests (album downloads as .zip included), sign-ins and onboarding. |
+| `prometheusrule.yaml` | 20 alerts: pipeline (no worker, stalled pass, ingest backlog, photos stuck, slow delivery, derive failures), API (down, 5xx, latency, login guessing, FTP admin API), e-mail (failing, daily limit reached, volume over 24 hours) and FTP (down, data provider, upload errors, ingest volume). Thresholds are starting points: set the e-mail volume below what your mail service includes. |
+| `grafana-infra.json` | "erclair · Infra", for ops and developers: is it up, golden signals, API, worker, queue, failures, album archives, e-mail; FTP server, dependencies and security signals in folded rows. |
+| `grafana-product.json` | "erclair · Product": photographers, photos and storage, shooting activity, albums and guests (album downloads as .zip included), sign-ins, onboarding, e-mails per day and open sign-up. |
 
 Import both in Grafana (Dashboards → New → Import) and pick your Prometheus; each links to the other. If you imported the former "erclair · Overview", delete it.
 
@@ -54,6 +54,9 @@ Labels are bounded on purpose (route templates, error codes, enums): never a pho
 | `erclair_api_errors_total{code}` | counter | Errors by stable API error code (`invalid_credentials`, `ftp_backend`…) |
 | `erclair_api_logins_total{result}` | counter | Logins: `success`, `invalid`, `disabled`. A spike of `invalid` is password guessing |
 | `erclair_api_password_resets_total{step}` | counter | Forgotten-password steps: `requested`, `sent`, `completed`, `invalid` (a link refused). Many `requested` with few `sent` is someone probing; many `invalid`, guessing links |
+| `erclair_api_signups_total{step}` | counter | Open sign-up steps: `requested`, `sent`, `completed`, `invalid` (a link refused). Many `sent` with few `completed` is someone using the form to write to strangers |
+| `erclair_api_mails_total{kind,result}` | counter | E-mails handed to the mail service: `kind` is `invitation`, `signup`, `email_change`, `reset`, `code` or `test`, `result` is `sent` (accepted, which is what gets billed; not proof of delivery) or `failed`. Every message the app sends is counted here |
+| `erclair_api_mail_limited_total{kind,limit}` | counter | E-mails people asked for and a limit refused: `kind` is `signup`, `email_change`, `reset` or `code`, `limit` is `mailbox`, `account`, `client` (the visitor), `signups` or `total` (the daily limits). Any `signups` or `total` means real people are being refused |
 | `erclair_api_audit_events_total{action,outcome}` | counter | Audit events recorded: `action` is one of the closed list in `api/src/erclair_api/observability/audit.py`, `outcome` is `success`, `failure` or `denied`. A burst of `auth.login_failed` or `auth.mfa_failed` is someone guessing; `access.denied` is a photographer probing admin routes |
 | `erclair_api_mfa_attempts_total{method,result}` | counter | Second-factor answers at sign-in: `method` is `totp`, `passkey`, `email` or `recovery`, `result` is `success`, `invalid` or `locked` (an account locked after too many wrong answers). Many `invalid` for one method is someone guessing codes with a stolen password |
 | `erclair_api_guest_unlocks_total{result}` | counter | Shared-album password attempts: `success`, `wrong_password`, `not_found` |

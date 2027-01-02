@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { AcceptForm } from "@/components/shell/AcceptForm";
 import { AuthBrand } from "@/components/shell/AuthBrand";
 import { SiteFooter } from "@/components/shell/SiteFooter";
 import { Icon } from "@/components/ui/Icon";
@@ -7,8 +8,6 @@ import { t } from "@/i18n";
 import { syncLocale, withLocale } from "@/i18n/server";
 import { invitationPreview } from "@/lib/api/server";
 import { getBrand } from "@/lib/brand.server";
-
-import { AcceptForm } from "./AcceptForm";
 
 type Props = { params: Promise<{ token: string }> };
 
@@ -35,7 +34,11 @@ async function InvitePage({ params }: Props) {
                   {t.join.lede(invitation.email)}
                 </p>
               </div>
-              <AcceptForm token={token} email={invitation.email} name={invitation.name ?? ""} />
+              <AcceptForm
+                path={`/public/invitations/${encodeURIComponent(token)}`}
+                email={invitation.email}
+                name={invitation.name ?? ""}
+              />
             </>
           ) : (
             <div className="stack" id="invite-invalid">

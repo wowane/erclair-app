@@ -9,7 +9,7 @@ import type { Brand } from "@/lib/brand";
 import { resolveLocale } from ".";
 
 /** The public `/api/public/instance` (no session needed), fetched once per request. `null` if the API does not answer. */
-type PublicInstance = { locale?: string; analytics_script?: string; brand?: Brand };
+type PublicInstance = { locale?: string; signup?: boolean; analytics_script?: string; brand?: Brand };
 
 export const publicInstance = cache(async (): Promise<PublicInstance | null> => {
   try {

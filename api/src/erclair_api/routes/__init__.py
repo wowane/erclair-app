@@ -8,12 +8,28 @@ import logging
 
 from flask import Flask, jsonify, request
 from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError
 
-from ..db import session_scope
+from ..accounts import housekeeping
+from ..db import constraint_of, session_scope
 from ..errors import ApiError
 from ..integrations.sftpgo import SFTPGoError
 from ..observability import metrics
-from . import admin, albums, auth, docs, instance, join, me, mfa, password_reset, photos, public
+from . import (
+    admin,
+    albums,
+    auth,
+    docs,
+    email_change,
+    instance,
+    join,
+    me,
+    mfa,
+    password_reset,
+    photos,
+    public,
+    signup,
+)
 
 log = logging.getLogger("erclair_api")
 
@@ -28,6 +44,8 @@ BLUEPRINTS = (
     instance.bp,
     instance.banner_bp,
     join.bp,
+    signup.bp,
+    email_change.bp,
     password_reset.bp,
     docs.bp,
 )
@@ -44,6 +62,11 @@ def init_app(app: Flask) -> None:
         if is_write and not request.is_json and request.content_length:
             raise ApiError(415, "json_required", "Content-Type must be application/json.")
 
+    @app.after_request
+    def clean_up(response):
+        housekeeping.purge_sometimes()
+        return response
+
     @app.errorhandler(ApiError)
     def on_api_error(e: ApiError):
         metrics.API_ERRORS.labels(e.code).inc()
@@ -53,6 +76,12 @@ def init_app(app: Flask) -> None:
     def on_sftpgo_error(e: SFTPGoError):
         log.exception("SFTPGo call failed")
         return jsonify(error="ftp_backend", message="The FTP server rejected the operation."), 502
+
+    @app.errorhandler(IntegrityError)
+    def on_conflict(e: IntegrityError):
+        # Two requests at once: the checks passed, the database refused the second write.
+        log.error("write refused by the database: constraint %s", constraint_of(e) or "unknown")
+        return jsonify(error="conflict", message="Something else just changed this. Try again."), 409
 
     @app.errorhandler(404)
     def on_404(_):

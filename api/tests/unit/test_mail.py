@@ -5,8 +5,10 @@ import ssl
 from typing import ClassVar
 
 import pytest
+from prometheus_client import REGISTRY
 
-from erclair_api.mail import emails, transport
+from erclair_api.instance.brand import Brand
+from erclair_api.mail import emails, limits, transport
 from erclair_api.security import secrets_box
 
 
@@ -75,13 +77,13 @@ def test_ready_needs_a_sender_and_the_provider_credentials():
 
 def test_nothing_is_sent_when_not_configured():
     with pytest.raises(transport.MailError) as e:
-        transport.send("a@b.test", "s", "t", cfg=cfg(provider="none"))
+        transport.send("a@b.test", "s", "t", cfg=cfg(provider="none"), kind="test")
     assert e.value.code == "mail_not_configured"
     assert FakeSMTP.instances == []
 
 
 def test_smtp_starttls_verifies_the_certificate_and_logs_in():
-    transport.send("a@b.test", "Hello", "Body", "<p>Body</p>", cfg=cfg())
+    transport.send("a@b.test", "Hello", "Body", "<p>Body</p>", cfg=cfg(), kind="test")
     (smtp,) = FakeSMTP.instances
     assert (smtp.host, smtp.port, smtp.timeout) == ("smtp.example.test", 587, transport.TIMEOUT)
     assert smtp.started_tls and smtp.logged_in == ("user", "s3cr3t-pw")
@@ -92,16 +94,16 @@ def test_smtp_starttls_verifies_the_certificate_and_logs_in():
 
 
 def test_smtp_without_login_when_no_user():
-    transport.send("a@b.test", "s", "t", cfg=cfg(smtp_user="", smtp_password=""))
+    transport.send("a@b.test", "s", "t", cfg=cfg(smtp_user="", smtp_password=""), kind="test")
     assert FakeSMTP.instances[0].logged_in is None
 
 
 def test_plain_smtp_only_on_a_private_network():
     with pytest.raises(transport.MailError) as e:
-        transport.send("a@b.test", "s", "t", cfg=cfg(smtp_security="none"))
+        transport.send("a@b.test", "s", "t", cfg=cfg(smtp_security="none"), kind="test")
     assert e.value.code == "insecure_smtp" and FakeSMTP.instances == []
     for host in ("mailpit", "127.0.0.1", "10.1.2.3", "localhost"):
-        transport.send("a@b.test", "s", "t", cfg=cfg(smtp_security="none", smtp_host=host))
+        transport.send("a@b.test", "s", "t", cfg=cfg(smtp_security="none", smtp_host=host), kind="test")
     assert len(FakeSMTP.instances) == 4 and not any(i.started_tls for i in FakeSMTP.instances)
 
 
@@ -121,14 +123,14 @@ def test_private_hosts(host, private):
 
 def test_header_injection_is_refused():
     with pytest.raises(transport.MailError):
-        transport.send("a@b.test", "Hi\r\nBcc: evil@x.test", "t", cfg=cfg())
+        transport.send("a@b.test", "Hi\r\nBcc: evil@x.test", "t", cfg=cfg(), kind="test")
     assert FakeSMTP.instances == []
 
 
 def test_smtp_errors_are_reported_without_secrets():
     FakeSMTP.fail_login = True
     with pytest.raises(transport.MailError) as e:
-        transport.send("a@b.test", "s", "t", cfg=cfg())
+        transport.send("a@b.test", "s", "t", cfg=cfg(), kind="test")
     assert e.value.code == "mail_failed" and "s3cr3t-pw" not in e.value.message
 
 
@@ -150,7 +152,9 @@ def test_http_api_posts_json_over_https_with_a_bearer_key(monkeypatch):
         return Reply(200, {"id": "x"})
 
     monkeypatch.setattr(transport.requests, "post", post)
-    transport.send("Léa <lea@b.test>", "s", "t", "<p>t</p>", cfg=cfg(provider="api", api_key="re_key"))
+    transport.send(
+        "Léa <lea@b.test>", "s", "t", "<p>t</p>", cfg=cfg(provider="api", api_key="re_key"), kind="test"
+    )
     ((url, body, headers, timeout),) = calls
     assert url == "https://api.mail.example.test/emails" and timeout == transport.TIMEOUT
     assert headers == {"Authorization": "Bearer re_key"}
@@ -162,7 +166,7 @@ def test_http_api_refusal_shows_its_reason_not_the_key(monkeypatch):
         transport.requests, "post", lambda *a, **k: Reply(403, {"message": "domain not verified"})
     )
     with pytest.raises(transport.MailError) as e:
-        transport.send("a@b.test", "s", "t", cfg=cfg(provider="api", api_key="re_key"))
+        transport.send("a@b.test", "s", "t", cfg=cfg(provider="api", api_key="re_key"), kind="test")
     assert (
         "403" in e.value.message
         and "domain not verified" in e.value.message
@@ -186,7 +190,7 @@ def test_invitation_message_is_escaped_and_localised():
 
 
 def test_implicit_tls_does_not_start_tls_again():
-    transport.send("a@b.test", "s", "t", cfg=cfg(smtp_security="tls", smtp_port=465))
+    transport.send("a@b.test", "s", "t", cfg=cfg(smtp_security="tls", smtp_port=465), kind="test")
     (smtp,) = FakeSMTP.instances
     assert smtp.port == 465 and not smtp.started_tls and smtp.sent
 
@@ -201,7 +205,7 @@ def test_transport_failures_become_a_safe_mail_error(monkeypatch, error):
 
     monkeypatch.setattr(FakeSMTP, "send_message", boom)
     with pytest.raises(transport.MailError) as e:
-        transport.send("a@b.test", "s", "t", cfg=cfg())
+        transport.send("a@b.test", "s", "t", cfg=cfg(), kind="test")
     assert e.value.code == "mail_failed" and "s3cr3t-pw" not in e.value.message
 
 
@@ -211,7 +215,7 @@ def test_http_api_unreachable(monkeypatch):
 
     monkeypatch.setattr(transport.requests, "post", boom)
     with pytest.raises(transport.MailError) as e:
-        transport.send("a@b.test", "s", "t", cfg=cfg(provider="api", api_key="re_key"))
+        transport.send("a@b.test", "s", "t", cfg=cfg(provider="api", api_key="re_key"), kind="test")
     assert e.value.code == "mail_failed"
 
 
@@ -305,3 +309,49 @@ def test_the_verification_code_message_is_localised_and_escapes_its_values():
     assert "vérification" in subject and "123456" in text and "10 minutes" in text
     assert "123456" in html and "<b>" not in html and "Léa &lt;b&gt;" in html
     assert emails.verification_code("xx", "A", "000000", 10)[0] == "Your erclair verification code"
+
+
+@pytest.mark.parametrize("locale, word", [("en", "hours"), ("fr", "heures")])
+def test_the_sign_up_message_is_localised_and_has_its_link(locale, word):
+    link = "https://photos.example.test/signup/tok"
+    subject, text, html = emails.signup(locale, link, 24, brand=Brand(name="Studio {x}"))
+    assert "Studio {x}" in subject and "Studio {x}" in text and "erclair" not in (subject + text).lower()
+    assert link in text and f'href="{link}"' in html and f"24 {word}" in text and f"24 {word}" in html
+    assert "{{" not in html
+
+
+@pytest.mark.parametrize("locale, word", [("en", "hours"), ("fr", "heures")])
+def test_the_new_address_message_is_localised_and_has_its_link(locale, word):
+    link = "https://photos.example.test/app/confirm-email/tok"
+    subject, text, html = emails.email_change(locale, link, 24, brand=Brand(name="Studio {x}"))
+    assert "Studio {x}" in subject and "Studio {x}" in text and "erclair" not in (subject + text).lower()
+    assert link in text and f'href="{link}"' in html and f"24 {word}" in text
+    assert 'href="https://photos.example.test/app"' in html or "https://photos.example.test/app" in html
+    assert "{{" not in html and "{" not in text.replace("{x}", "")
+
+
+@pytest.mark.parametrize(
+    "address, same",
+    [
+        ("Me+news@X.test", "me@x.test"),
+        ("m.e+1@googlemail.com", "me@gmail.com"),
+        ("m.e@x.test", "m.e@x.test"),
+        ("+tag@x.test", "+tag@x.test"),
+    ],
+)
+def test_aliases_of_a_mailbox_share_one_count(address, same):
+    assert limits.mailbox(address) == same
+
+
+def test_every_message_is_counted_by_kind_and_result():
+    def count(result):
+        return REGISTRY.get_sample_value("erclair_api_mails_total", {"kind": "signup", "result": result})
+
+    sent, failed = count("sent"), count("failed")  # both exposed before anything happened
+    transport.send("a@b.test", "s", "t", cfg=cfg(), kind="signup")
+    FakeSMTP.fail_login = True
+    with pytest.raises(transport.MailError):
+        transport.send("a@b.test", "s", "t", cfg=cfg(), kind="signup")
+    with pytest.raises(transport.MailError):  # never tried: not a failure of the mail service
+        transport.send("a@b.test", "s", "t", cfg=cfg(provider="none"), kind="signup")
+    assert (count("sent"), count("failed")) == (sent + 1, failed + 1)

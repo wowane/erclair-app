@@ -4,8 +4,8 @@ Some settings can be chosen by the admin in the app, without a restart, or fixed
 
 | Page | Covers |
 |---|---|
-| [General](general.md) | Language, time zone, address, invitation validity, two-factor policy |
-| [Photographers](photographers.md) | Invitations, account creation, suspension, deletion |
+| [General](general.md) | Language, time zone, address, invitation validity, open sign-up, two-factor policy |
+| [Photographers](photographers.md) | Invitations, open sign-up, account creation, suspension, deletion |
 | [Sign-in and security](sign-in.md) | Passwords, two-factor authentication, password reset |
 | [Customization](customization.md) | Name, colours, pictures, footer |
 | [E-mail](email.md) | Sending and messages |

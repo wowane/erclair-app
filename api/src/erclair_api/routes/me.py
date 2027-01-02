@@ -1,7 +1,7 @@
 from flask import Blueprint, g, jsonify, request
 
-from ..accounts import avatar, contact
-from ..accounts.users import change_email, rotate_ftp_password
+from ..accounts import avatar, contact, email_changes
+from ..accounts.users import rotate_ftp_password
 from ..auth.sessions import login_required
 from ..library import journal
 from ..library.import_presets import set_import_preset
@@ -31,9 +31,11 @@ def ftp_password():
 @bp.put("/email")
 @login_required
 def set_email():
-    user = change_email(g.user, parse(EmailIn).email)
-    audit.record("user.email_changed", target=g.user)
-    return jsonify(user=user)
+    """`pending`: a link was sent to the new address, which replaces the current one once it is followed. The answer
+    is the same when the address belongs to somebody else (see accounts/email_changes.py)."""
+    user, pending = email_changes.request(g.user, parse(EmailIn).email)
+    audit.record("user.email_change_requested" if pending else "user.email_changed", target=g.user)
+    return jsonify(user=user, pending=pending), 202 if pending else 200
 
 
 @bp.put("/profile")

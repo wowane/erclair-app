@@ -2,7 +2,7 @@
 
 from flask import current_app, g, jsonify
 
-from ...accounts import invitations
+from ...accounts import invitations, signups
 from ...auth import password_resets
 from ...auth.sessions import admin_required
 from ...errors import ApiError
@@ -24,8 +24,9 @@ def system_overview():
 @bp.get("/settings")
 @admin_required
 def get_settings():
-    """Instance settings with where each value comes from (`env` = locked by the deployment)."""
-    return jsonify(settings=settings.listing())
+    """Instance settings with where each value comes from (`env` = locked by the deployment), and what open sign-up
+    makes of them: whether it is open, and how much of each limit is used."""
+    return jsonify(settings=settings.listing(), signup=signups.status())
 
 
 @bp.put("/settings")
@@ -112,7 +113,7 @@ def mail_test():
         raise ApiError(400, "invalid_input", "Give an address to send the test to.", field="to")
     subject, body = emails.check_message(settings.get("locale"), branding.current())
     try:
-        transport.send(to, subject, body)
+        transport.send(to, subject, body, kind="test")
     except transport.MailError as e:
         status = 409 if e.code == "mail_not_configured" else 502
         raise ApiError(status, e.code, e.message) from e
