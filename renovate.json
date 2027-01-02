@@ -6,6 +6,13 @@
   "kubernetes": {
     "managerFilePatterns": ["/^deploy/kustomize/.+\\.yaml$/"]
   },
+  "packageRules": [
+    {
+      "description": "erclair's own images (api, worker, web, docs): released together, bumped in a single PR",
+      "matchPackageNames": ["ghcr.io/wowane/erclair-app/erclair-*"],
+      "groupName": "erclair-app"
+    }
+  ],
   "customManagers": [
     {
       "customType": "regex",
