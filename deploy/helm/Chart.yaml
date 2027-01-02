@@ -4,7 +4,7 @@ description: erclair (web app, API, worker) and the SFTPGo server cameras upload
 type: application
 version: 0.1.0
 # The erclair release: its images are used unless image.tag says otherwise. release-please updates it
-appVersion: "0.7.0" # x-release-please-version
+appVersion: "0.8.0" # x-release-please-version
 kubeVersion: ">=1.25.0-0"
 home: https://erclair.io
 icon: https://raw.githubusercontent.com/wowane/erclair-app/main/docs/assets/icon.svg

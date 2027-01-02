@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.8.0](https://github.com/wowane/erclair-app/compare/v0.7.0...v0.8.0) (2027-01-02)
+
+
+### Features
+
+* **signup:** add open sign-up with e-mail confirmation ([#88](https://github.com/wowane/erclair-app/issues/88)) ([9291993](https://github.com/wowane/erclair-app/commit/9291993b64d2a43dda030322d965c8b96d97397f))
+
+
+### Bug Fixes
+
+* **ci:** reuse the claude review comment on each push ([#91](https://github.com/wowane/erclair-app/issues/91)) ([7304fa9](https://github.com/wowane/erclair-app/commit/7304fa9c4305033f12bb7d6a41a0ff21ea98de43))
+
 ## [0.7.0](https://github.com/wowane/erclair-app/compare/v0.6.0...v0.7.0) (2027-01-01)
 
 
